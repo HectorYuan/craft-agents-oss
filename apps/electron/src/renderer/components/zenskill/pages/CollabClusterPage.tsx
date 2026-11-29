@@ -131,6 +131,24 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
     }
   }, [workspaceId, editing, t, team])
 
+  const openChat = useCallback(async (a: TeamAgent) => {
+    let prompt = ''
+    if (workspaceId) {
+      try {
+        const r = await window.electronAPI.callMcpTool(workspaceId, ZENSKILL_SOURCE_SLUG, 'team_agent_get', { slug: a.slug })
+        const got = extractMcpJson(r) as { system_prompt?: string } | null
+        prompt = (got?.system_prompt ?? '').trim()
+      } catch { /* 取不到正文就只带名称与职责，不编提示词 */ }
+    }
+    const lines = [`以「${a.name}」身份工作。`]
+    if (a.description) lines.push(`职责：${a.description}`)
+    if (prompt) lines.push('', '工作规则：', prompt)
+    navigate(routes.action.newSession({ name: a.name, input: lines.join('\n'), send: false }))
+    toast.success(`已为 ${a.name} 开新会话`, {
+      description: prompt ? '定义正文已预填到首条消息，发送前可改' : '取不到定义正文，只带名称与职责',
+    })
+  }, [workspaceId])
+
   if (!workspaceId) {
     return <div className="p-6 text-[13px] text-neutral">未连接 ZenSkill 工作区。</div>
   }
@@ -214,6 +232,9 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" title="用这条定义开对话"
+                          onClick={() => openChat(a)}
+                          className="rounded p-1 text-neutral hover:bg-muted"><Send className="h-3.5 w-3.5" /></button>
                   <button type="button" title="编辑"
                           onClick={() => {
                             setEditing(a.slug)
@@ -277,12 +298,12 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
         </div>
       </section>
 
-      {/* C4 保存 · 对话（部分：保存真、选人未接） */}
+      {/* C4 保存 · 对话（开场预填已接；system 级注入未接） */}
       <section className="rounded-[14px] border border-border bg-card p-4">
         <div className="mb-2 flex items-center gap-2">
           <Send className="h-4 w-4 text-accent" />
           <h2 className="text-[13.5px] font-semibold text-foreground">保存 · 对话</h2>
-          <span className="text-[11px] text-neutral">保存已完成 · 会话侧选人未接</span>
+          <span className="text-[11px] text-neutral">列表行「纸飞机」= 用定义开新会话</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => navigate(routes.view.allSessions())}
@@ -294,13 +315,11 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
             回概览
           </button>
         </div>
-        <div className="mt-2">
-          <DesignOnly title="选人接入（待会话语义扩展）" points={[
-            '现在：定义已落盘，但开新会话时还选不到它（会话路由没有「按定义开」参数）',
-            '接入后：列表行出现「对话」，点了就带着该定义进新会话，不用再手填提示词',
-            '失败处理已定：会话失败时定义与草稿都保留，不回收已存文件',
-          ]} />
-        </div>
+        <p className="mt-2 text-[10.5px] leading-[1.8] text-neutral">
+          点了行内纸飞机：取该定义的提示词正文 → 建一条新会话（会话名＝定义名）→ 正文预填进首条消息、不自动发送。
+          这是「开场说明」级复用；要做到 system 级注入（定义不占对话轮次、不被后续上下文挤掉），需要会话创建参数带上定义标识，
+          那条还没接。
+        </p>
       </section>
 
       {/* C5 复用与接入 */}
