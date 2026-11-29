@@ -33,7 +33,17 @@ interface GoalData { active?: GoalRow[]; completed_count?: number }
 interface GrowthData { count?: number; skills?: Array<{ skill_id?: string; level?: string; scores?: Record<string, number> | null }> }
 interface MemoryData { stats?: { working?: { count?: number }; episodic?: { count?: number }; semantic?: Record<string, unknown> } }
 interface AchieveData { count?: number; total?: number }
-interface CollabData { network?: { node_count?: number; edge_count?: number }; synergy_score?: number }
+interface CollabSnapshot {
+  agents?: { total?: number; used?: number; calls_total?: number; calls_today?: number; unavailable?: string }
+  skills?: { installed?: number }
+  sessions?: { count?: number; source?: string; unavailable?: string }
+}
+interface CollabData {
+  network?: { node_count?: number; edge_count?: number }
+  synergy_score?: number
+  /** 真实存储读数（团队 Agent / 调用计量 / 已装技能 / 会话索引） */
+  collab?: CollabSnapshot
+}
 interface SummaryData { today_insights?: number; installed_skills?: number }
 
 interface Props { workspaceId?: string }
@@ -94,6 +104,12 @@ export const CollabOverviewPage: React.FC<Props> = ({ workspaceId }) => {
   const nodes = cl?.network?.node_count ?? 0
   const edges = cl?.network?.edge_count ?? 0
   const synergy = Math.round(cl?.synergy_score ?? 0)
+  const cs = cl?.collab
+  const cAgents = cs?.agents?.total ?? 0
+  const cAgentsUsed = cs?.agents?.used ?? 0
+  const cCallsToday = cs?.agents?.calls_today ?? 0
+  const cSkills = cs?.skills?.installed ?? 0
+  const cSessions = cs?.sessions?.count ?? 0
 
   /** 六步状态规则（数据驱动的唯一判据，不是推断） */
   const steps: Array<{ name: string; readout: string; state: StepState }> = [
@@ -234,13 +250,17 @@ export const CollabOverviewPage: React.FC<Props> = ({ workspaceId }) => {
         <div className="mb-2 flex items-center gap-2">
           <Boxes className="h-4 w-4 text-accent" />
           <h2 className="text-[13.5px] font-semibold text-foreground">集群一行</h2>
-          <span className="text-[11px] text-neutral">节点 {nodes} · 流转 {edges} 次 · 协同分 {synergy}</span>
+          <span className="text-[11px] text-neutral">会话 {cSessions} · 技能 {cSkills} · Agent {cAgents}（用 {cAgentsUsed}）· 今日调用 {cCallsToday}</span>
         </div>
+        <p className="text-[12px] text-neutral">
+          集群读数来自实际存储：会话索引 {cSessions} 条、已装技能 {cSkills} 个、团队 Agent {cAgents} 个（用过 {cAgentsUsed} 个）、今日调用 {cCallsToday} 次。
+        </p>
         {nodes === 0 ? (
-          <EmptyState title="技能图谱还没有节点"
-            hint="协作图谱要跑过一次 collaboration_bootstrap 才有节点与边；在此之前流转读数为 0，不是没有协同。" />
+          <p className="mt-2 text-[11.5px] text-neutral">
+            技能图谱节点 0（需 `zenskill graph register` 注册后才有的流转边 {edges} 条、协同分 {synergy}）——这一行是图谱口径，上面那行才是集群口径，两者不互相顶替。
+          </p>
         ) : (
-          <p className="text-[12px] text-neutral">图谱已注册：{nodes} 个节点、{edges} 条流转边，协同分 {synergy}。</p>
+          <p className="mt-2 text-[11.5px] text-neutral">图谱已注册：{nodes} 个节点、{edges} 条流转边，协同分 {synergy}。</p>
         )}
         <div className="mt-2 flex gap-2">
           <button type="button" onClick={() => navigate('zenskill/skill-graph' as Route)}
