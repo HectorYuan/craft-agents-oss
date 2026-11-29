@@ -1,19 +1,14 @@
 /**
- * CollabClusterPage — 协同 · 集群（D4.2 设计页 `collab-cluster`，5 件）
+ * CollabClusterPage — 协同 · 集群（D4.2 页 `collab-cluster`，5 件）
  *
- * **设计先行页**：C1 是真读数（collaboration_dashboard + collaboration_insights）；
- * C2–C5 的 Agent 定义存储（`.team/agents`）与「保存→对话→复用」链路在现有实现里不存在
- * （实查 `zenskill/` 与 electron `src` 均无），因此这四件按设计说明呈现：
- * 写清要有什么行、什么字段、什么约束、失败怎么处理，但**不放可编辑控件**——
- * 放一个点了不落盘的输入框，才是真的假实现。
- *
- * 能力接入口（现有）：`collaboration_bootstrap`（图谱注册，幂等，写）。
- * 待新增能力（已记档，需拍板）：`team_agents_list` / `team_agent_save`。
+ * 能力已接：`team_agents_list` / `team_agent_save` / `team_agent_delete`
+ * （引擎侧 `zenskill/systems/team/agent_store.py`，定义落 `~/.zenskill/team/agents/*.md`）。
+ * 仍部分：C4「用定义开对话」——会话侧还选不到定义，先给「去会话列表」这个真实跳转。
  */
 import React, { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Network, Users, FileCode2, Send, PlugZap, Info } from 'lucide-react'
+import { Network, Users, FileCode2, Send, PlugZap, Trash2, Pencil, Info } from 'lucide-react'
 import { navigate, routes, type Route } from '@/lib/navigate'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
@@ -24,13 +19,19 @@ interface CollabData {
   health?: { level?: string; overall_score?: number }
 }
 interface InsightsData { count?: number; insights?: Array<{ type?: string }> }
+interface TeamAgent { slug: string; name: string; model: string; description: string; updated: string; path: string }
+interface TeamList { count?: number; dir?: string; items?: TeamAgent[] }
+interface SaveRes { success?: boolean; error?: string; hint?: string; field?: string; slug?: string
+  readback?: { bytes?: number; sha256?: string; prompt_chars?: number } }
 
 interface Props { workspaceId?: string }
+
+const EMPTY_FORM = { name: '', model: '', description: '', prompt: '' }
 
 const DesignOnly: React.FC<{ title: string; points: string[] }> = ({ title, points }) => (
   <div className="flex flex-col gap-1 rounded-[10px] border border-dashed border-border px-3 py-3">
     <div className="flex items-center gap-2">
-      <span className="rounded-full bg-muted px-1.5 py-[1px] text-[10.5px] text-neutral">设计先行 · 未接</span>
+      <span className="rounded-full bg-muted px-1.5 py-[1px] text-[10.5px] text-neutral">未接</span>
       <span className="text-[12.5px] font-medium text-foreground">{title}</span>
     </div>
     {points.map((p) => (
@@ -46,15 +47,22 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
   const { t } = useTranslation()
   const collab = useMcpTool<CollabData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'collaboration_dashboard', {})
   const insights = useMcpTool<InsightsData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'collaboration_insights', {})
+  const team = useMcpTool<TeamList>(workspaceId, ZENSKILL_SOURCE_SLUG, 'team_agents_list', {})
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ ...EMPTY_FORM })
+  const [editing, setEditing] = useState<string | null>(null)
+  const [err, setErr] = useState<{ msg: string; hint?: string } | null>(null)
 
   const cl = useMemo(() => extractMcpJson(collab.data) as CollabData | null, [collab.data])
   const ins = useMemo(() => extractMcpJson(insights.data) as InsightsData | null, [insights.data])
+  const tl = useMemo(() => extractMcpJson(team.data) as TeamList | null, [team.data])
 
   const nodes = cl?.network?.node_count ?? 0
   const edges = cl?.network?.edge_count ?? 0
   const synergy = Math.round(cl?.synergy_score ?? 0)
   const conflicts = (ins?.insights ?? []).length
+  const agents = tl?.items ?? []
 
   const bootstrap = useCallback(async () => {
     if (!workspaceId) return
@@ -66,13 +74,62 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
         toast.error(t('zenskill.toast.toolFailed'), { description: data.message })
         return
       }
-      toast.success('图谱已注册', { description: data?.message ?? '节点与关系已写入，稍后读数会刷新' })
+      toast.success('图谱已注册', { description: data?.message ?? '节点与关系已写入' })
+      collab.refresh()
     } catch {
       toast.error(t('zenskill.toast.toolFailed'))
     } finally {
       setBusy(false)
     }
-  }, [workspaceId, t])
+  }, [workspaceId, t, collab])
+
+  const save = useCallback(async () => {
+    if (!workspaceId) return
+    setErr(null)
+    setSaving(true)
+    try {
+      const result = await window.electronAPI.callMcpTool(workspaceId, ZENSKILL_SOURCE_SLUG, 'team_agent_save', {
+        name: form.name.trim(),
+        model: form.model.trim(),
+        description: form.description.trim(),
+        system_prompt: form.prompt,
+        slug: editing ?? '',
+        overwrite: Boolean(editing),
+      })
+      const res = extractMcpJson(result) as SaveRes | null
+      if (!res?.success) {
+        setErr({ msg: res?.error ?? t('zenskill.toast.toolFailed'), hint: res?.hint })
+        return
+      }
+      toast.success(`已保存 ${form.name.trim()}`, {
+        description: `${res.slug} · ${res.readback?.bytes ?? 0} 字节 · sha ${res.readback?.sha256 ?? '—'}`,
+      })
+      setForm({ ...EMPTY_FORM })
+      setEditing(null)
+      team.refresh()
+    } catch {
+      setErr({ msg: t('zenskill.toast.toolFailed') })
+    } finally {
+      setSaving(false)
+    }
+  }, [workspaceId, form, editing, t, team])
+
+  const remove = useCallback(async (slug: string, name: string) => {
+    if (!workspaceId) return
+    try {
+      const result = await window.electronAPI.callMcpTool(workspaceId, ZENSKILL_SOURCE_SLUG, 'team_agent_delete', { slug })
+      const res = extractMcpJson(result) as SaveRes | null
+      if (!res?.success) {
+        toast.error(res?.error ?? t('zenskill.toast.toolFailed'))
+        return
+      }
+      toast.success(`已删除 ${name}`)
+      if (editing === slug) { setEditing(null); setForm({ ...EMPTY_FORM }) }
+      team.refresh()
+    } catch {
+      toast.error(t('zenskill.toast.toolFailed'))
+    }
+  }, [workspaceId, editing, t, team])
 
   if (!workspaceId) {
     return <div className="p-6 text-[13px] text-neutral">未连接 ZenSkill 工作区。</div>
@@ -83,7 +140,9 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
       <header>
         <h1 className="text-[19px] font-semibold text-foreground">{t('zenskill.collabCluster.title')}</h1>
         <p className="mt-1 text-[12px] text-neutral">
-          集群是技能与智能体之间的流转网络。节点与边是真读数；Agent 定义这一段设计先行，等存储接入后即可用。
+          集群是技能与智能体之间的流转网络。图谱读数是真值；Agent 定义存在
+          <code className="mx-1 rounded bg-muted px-1 text-[11px]">{tl?.dir ?? '~/.zenskill/team/agents'}</code>
+          下，一条一文件。
         </p>
       </header>
 
@@ -122,56 +181,129 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
         )}
       </section>
 
-      {/* C2 Agent 列表（设计说明） */}
+      {/* C2 Agent 列表（真列表） */}
       <section className="rounded-[14px] border border-border bg-card p-4">
-        <div className="mb-2 flex items-center gap-2">
-          <Users className="h-4 w-4 text-accent" />
-          <h2 className="text-[13.5px] font-semibold text-foreground">Agent 列表</h2>
-          <span className="text-[11px] text-neutral">6 行 + 创建 · 职责/状态</span>
-        </div>
-        <div className="mb-2 rounded-[10px] border border-border px-3 py-4 text-center empty">
-          <div className="emptyTitle text-[12.5px] font-medium text-foreground">还没有 Agent 定义</div>
-          <div className="emptyHint mt-1 text-[11.5px] text-neutral">
-            定义存在 <code className="rounded bg-muted px-1">.team/agents/&lt;slug&gt;.md</code>，存储接入后这里会出现「新建第一个 Agent」。
+        <div className="mb-2 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-accent" />
+            <h2 className="text-[13.5px] font-semibold text-foreground">Agent 列表</h2>
+            <span className="text-[11px] text-neutral">{agents.length} 条 · 名称 / 职责 / 状态</span>
           </div>
+          <button type="button" onClick={() => { setEditing(null); setForm({ ...EMPTY_FORM }) }}
+                  className="rounded-md border border-border px-2.5 py-1 text-[12px] text-accent hover:bg-accent/10">
+            新建 Agent
+          </button>
         </div>
-        <DesignOnly title="列表形态（待 Agent 存储接入）" points={[
-          '每行：名称 · 一句话职责 · 状态（就绪 / 忙）· 最近一次调用',
-          '行尾动作：编辑（改定义）、对话（用这条定义开一次会话）',
-          '空态：没有任何定义时，显示「新建第一个 Agent」而不是空白表',
-          '数据来源（计划）：.team/agents/<slug>.md 的 frontmatter + 正文',
-        ]} />
+        {agents.length === 0 ? (
+          <div className="rounded-[10px] border border-border px-3 py-4 text-center empty">
+            <div className="emptyTitle text-[12.5px] font-medium text-foreground">还没有 Agent 定义</div>
+            <div className="emptyHint mt-1 text-[11.5px] text-neutral">
+              在下方「定义编辑」填名称与系统提示词，保存后会出现在这里。
+            </div>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {agents.map((a) => (
+              <div key={a.slug} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[12.5px] font-medium text-foreground">{a.name}</span>
+                  </div>
+                  <div className="truncate text-[11.5px] text-neutral">
+                    {a.description || '—'} · {a.model || '默认模型'} · {a.updated || '—'}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" title="编辑"
+                          onClick={() => {
+                            setEditing(a.slug)
+                            setForm({ name: a.name, model: a.model, description: a.description, prompt: '' })
+                            void (async () => {
+                              const r = await window.electronAPI.callMcpTool(workspaceId, ZENSKILL_SOURCE_SLUG, 'team_agent_get', { slug: a.slug })
+                              const got = extractMcpJson(r) as { system_prompt?: string } | null
+                              setForm((f) => ({ ...f, prompt: got?.system_prompt ?? '' }))
+                            })()
+                          }}
+                          className="rounded p-1 text-neutral hover:bg-muted"><Pencil className="h-3.5 w-3.5" /></button>
+                  <button type="button" title="删除"
+                          onClick={() => void remove(a.slug, a.name)}
+                          className="rounded p-1 text-neutral hover:bg-muted"><Trash2 className="h-3.5 w-3.5" /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* C3 定义编辑（设计说明） */}
+      {/* C3 定义编辑（真表单） */}
       <section className="rounded-[14px] border border-border bg-card p-4">
         <div className="mb-2 flex items-center gap-2">
           <FileCode2 className="h-4 w-4 text-accent" />
           <h2 className="text-[13.5px] font-semibold text-foreground">定义编辑</h2>
-          <span className="text-[11px] text-neutral">名称 / 模型 / 系统提示词</span>
+          <span className="text-[11px] text-neutral">{editing ? `编辑 ${editing}` : '新建'}</span>
         </div>
-        <DesignOnly title="字段与约束（不放可编辑控件，避免假保存）" points={[
-          '三个字段：名称（唯一）、模型（从现有 llmConnections 里选）、系统提示词（多行）',
-          '约束：提示词不得为空；名称冲突就地提示，不静默覆盖同名文件',
-          '保存语义：写入 .team/agents/<slug>.md，写后读回一次再报「已保存」',
-        ]} />
+        <div className="grid gap-2 md:grid-cols-2">
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+                 placeholder="名称（必填）"
+                 className="rounded-md border border-border bg-background px-2.5 py-1.5 text-[12.5px]" />
+          <input value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })}
+                 placeholder="模型（可空，空即默认）"
+                 className="rounded-md border border-border bg-background px-2.5 py-1.5 text-[12.5px]" />
+        </div>
+        <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
+               placeholder="一句话职责（列表行显示）"
+               className="mt-2 w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-[12.5px]" />
+        <textarea value={form.prompt} onChange={(e) => setForm({ ...form, prompt: e.target.value })}
+                  placeholder="系统提示词（必填）"
+                  rows={4}
+                  className="mt-2 w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-[12.5px] leading-[1.7]" />
+        {err && (
+          <div className="mt-2 rounded-md border border-destructive/40 px-2.5 py-1.5 text-[11.5px] text-destructive">
+            {err.msg}{err.hint ? `（${err.hint}）` : ''}
+          </div>
+        )}
+        <div className="mt-2 flex items-center gap-2">
+          <button type="button" disabled={saving} onClick={() => void save()}
+                  className="rounded-md bg-accent px-3 py-1.5 text-[12px] text-white disabled:opacity-50">
+            {saving ? '保存中…' : editing ? '保存修改' : '保存定义'}
+          </button>
+          {(form.name || form.prompt || editing) && (
+            <button type="button" onClick={() => { setEditing(null); setForm({ ...EMPTY_FORM }); setErr(null) }}
+                    className="rounded-md border border-border px-2.5 py-1.5 text-[12px] text-neutral">
+              清空
+            </button>
+          )}
+          <span className="text-[10.5px] text-neutral">保存会写盘并回读 sha256；同名默认不覆盖。</span>
+        </div>
       </section>
 
-      {/* C4 保存 · 对话（设计说明） */}
+      {/* C4 保存 · 对话（部分：保存真、选人未接） */}
       <section className="rounded-[14px] border border-border bg-card p-4">
         <div className="mb-2 flex items-center gap-2">
           <Send className="h-4 w-4 text-accent" />
           <h2 className="text-[13.5px] font-semibold text-foreground">保存 · 对话</h2>
-          <span className="text-[11px] text-neutral">写入后复用</span>
+          <span className="text-[11px] text-neutral">保存已完成 · 会话侧选人未接</span>
         </div>
-        <DesignOnly title="保存后的两步（待存储接入）" points={[
-          '保存成功 → 该定义进入可选项，下次创建会话时直接可选，不用再配一遍',
-          '对话 = 用该定义开一次会话（复用现有 newSession 路由，不新造对话器）',
-          '失败 → 草稿留在本页，不写半条定义；错误信息带出具体字段',
-        ]} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => navigate(routes.view.allSessions())}
+                  className="rounded-md border border-border px-2.5 py-1 text-[12px] text-accent hover:bg-accent/10">
+            去会话列表
+          </button>
+          <button type="button" onClick={() => navigate(routes.view.zenskillOverview())}
+                  className="rounded-md border border-border px-2.5 py-1 text-[12px] text-neutral hover:bg-muted">
+            回概览
+          </button>
+        </div>
+        <div className="mt-2">
+          <DesignOnly title="选人接入（待会话语义扩展）" points={[
+            '现在：定义已落盘，但开新会话时还选不到它（会话路由没有「按定义开」参数）',
+            '接入后：列表行出现「对话」，点了就带着该定义进新会话，不用再手填提示词',
+            '失败处理已定：会话失败时定义与草稿都保留，不回收已存文件',
+          ]} />
+        </div>
       </section>
 
-      {/* C5 复用与接入（真实入口 + 未接项） */}
+      {/* C5 复用与接入 */}
       <section className="rounded-[14px] border border-border bg-card p-4">
         <div className="mb-2 flex items-center gap-2">
           <PlugZap className="h-4 w-4 text-accent" />
@@ -192,7 +324,7 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
           </button>
         </div>
         <p className="mt-2 text-[10.5px] text-neutral">
-          「最近调用 N 次」与「就绪 / 需配置」两枚状态要等 Agent 存储接入才有读数；现在点上面三个入口都是真实跳转。
+          「最近调用 N 次」要等会话侧按定义建会话后才有读数；现在三条入口都是真实跳转。
         </p>
       </section>
     </div>
