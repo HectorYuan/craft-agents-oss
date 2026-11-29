@@ -17,13 +17,14 @@
  */
 import type { ComponentType } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Brain, Inbox, Zap, Lightbulb, User, Network, CalendarClock, GitBranch, BookOpen, RefreshCw, Store, Sprout } from 'lucide-react'
+import { Brain, Inbox, Zap, Lightbulb, User, Network, CalendarClock, GitBranch, BookOpen, RefreshCw, Store, Sprout, SlidersHorizontal } from 'lucide-react'
 import { GtdWorkspace } from './pages/GtdWorkspace'
 import { MemoryBrowser } from './pages/MemoryBrowser'
 import { ZenSkillOverview } from './pages/ZenSkillOverview'
 import { ZenSkillInsights } from './pages/ZenSkillInsights'
 import { ZenSkillProfile } from './pages/ZenSkillProfile'
 import { PlansPage } from './pages/PlansPage'
+import { AssistantSettingsPage } from './pages/AssistantSettingsPage'
 import { ZenSkillCollaboration } from './pages/ZenSkillCollaboration'
 import { ZenSkillSkillGraph } from './pages/ZenSkillSkillGraph'
 import { SkillMarketPage } from './pages/SkillMarketPage'
@@ -102,6 +103,12 @@ const PAGE_COMPONENTS: Array<Omit<ZenSkillPageRegistration, 'hostDomain' | 'mode
     component: PlansPage,
     icon: CalendarClock,
     i18nLabelKey: 'zenskill.profilePlans.title',
+  },
+  {
+    slug: 'assistant',
+    component: AssistantSettingsPage,
+    icon: SlidersHorizontal,
+    i18nLabelKey: 'zenskill.assistant.title',
   },
   {
     slug: 'skill-graph',
