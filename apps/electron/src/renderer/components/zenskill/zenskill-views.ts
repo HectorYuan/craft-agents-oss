@@ -64,6 +64,7 @@ export const ZENSKILL_VIEW_SPECS: ZenSkillViewSpec[] = [
   { slug: 'profile', hostDomain: 'skill', mode: 'page', slot: 'skill.growth' },
   { slug: 'assistant', hostDomain: 'settings', mode: 'page', slot: 'settings.assistant' },
   { slug: 'collab-overview', hostDomain: 'skill', mode: 'page', slot: 'skill.collabOverview' },
+  { slug: 'collab-cluster', hostDomain: 'skill', mode: 'page', slot: 'skill.collabCluster' },
   { slug: 'profile-plans', hostDomain: 'skill', mode: 'page', slot: 'skill.plan' },
   { slug: 'skill-graph', hostDomain: 'skill', mode: 'page', slot: 'skill.graph' },
   { slug: 'skill-market', hostDomain: 'skill', mode: 'page', slot: 'skill.market' },

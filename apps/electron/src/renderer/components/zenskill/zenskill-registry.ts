@@ -17,7 +17,7 @@
  */
 import type { ComponentType } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Brain, Inbox, Zap, Lightbulb, User, Network, CalendarClock, GitBranch, BookOpen, RefreshCw, Store, Sprout, SlidersHorizontal, Workflow } from 'lucide-react'
+import { Brain, Inbox, Zap, Lightbulb, User, Network, CalendarClock, GitBranch, BookOpen, RefreshCw, Store, Sprout, SlidersHorizontal, Workflow, Boxes } from 'lucide-react'
 import { GtdWorkspace } from './pages/GtdWorkspace'
 import { MemoryBrowser } from './pages/MemoryBrowser'
 import { ZenSkillOverview } from './pages/ZenSkillOverview'
@@ -26,6 +26,7 @@ import { ZenSkillProfile } from './pages/ZenSkillProfile'
 import { PlansPage } from './pages/PlansPage'
 import { AssistantSettingsPage } from './pages/AssistantSettingsPage'
 import { CollabOverviewPage } from './pages/CollabOverviewPage'
+import { CollabClusterPage } from './pages/CollabClusterPage'
 import { ZenSkillCollaboration } from './pages/ZenSkillCollaboration'
 import { ZenSkillSkillGraph } from './pages/ZenSkillSkillGraph'
 import { SkillMarketPage } from './pages/SkillMarketPage'
@@ -116,6 +117,12 @@ const PAGE_COMPONENTS: Array<Omit<ZenSkillPageRegistration, 'hostDomain' | 'mode
     component: CollabOverviewPage,
     icon: Workflow,
     i18nLabelKey: 'zenskill.collabOverview.title',
+  },
+  {
+    slug: 'collab-cluster',
+    component: CollabClusterPage,
+    icon: Boxes,
+    i18nLabelKey: 'zenskill.collabCluster.title',
   },
   {
     slug: 'skill-graph',
