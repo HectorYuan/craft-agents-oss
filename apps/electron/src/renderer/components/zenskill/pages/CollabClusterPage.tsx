@@ -129,6 +129,12 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
           <h2 className="text-[13.5px] font-semibold text-foreground">Agent 列表</h2>
           <span className="text-[11px] text-neutral">6 行 + 创建 · 职责/状态</span>
         </div>
+        <div className="mb-2 rounded-[10px] border border-border px-3 py-4 text-center empty">
+          <div className="emptyTitle text-[12.5px] font-medium text-foreground">还没有 Agent 定义</div>
+          <div className="emptyHint mt-1 text-[11.5px] text-neutral">
+            定义存在 <code className="rounded bg-muted px-1">.team/agents/&lt;slug&gt;.md</code>，存储接入后这里会出现「新建第一个 Agent」。
+          </div>
+        </div>
         <DesignOnly title="列表形态（待 Agent 存储接入）" points={[
           '每行：名称 · 一句话职责 · 状态（就绪 / 忙）· 最近一次调用',
           '行尾动作：编辑（改定义）、对话（用这条定义开一次会话）',
