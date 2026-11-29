@@ -115,8 +115,8 @@
   --user-message-bubble-dimmed: oklch(from var(--foreground) l c h / 0.03);
   --accent: oklch(0.506 0.176 283);          /* zen purple #5b4fc4 - brand, Auto mode */
   --accent-rgb: 64, 55, 137;                /* darkened RGB for shadow-tinted (70% of zen accent) */
-  --info: oklch(0.75 0.16 70);              /* amber - Ask mode（历史：craft 把琥珀放在 info） */
-  --info-rgb: 180, 120, 40;                 /* RGB for shadow-tinted */
+  --info: oklch(0.545 0.148 257);            /* zen info 蓝 #2f6fc4（归位：琥珀只服务 warning） */
+  --info-rgb: 47, 111, 196;                 /* RGB for shadow-tinted */
   --warning: oklch(0.652 0.132 82);         /* zen warning #b8860b - 警告语义专用，待用途迁移 */
   --warning-rgb: 128, 94, 8;                /* RGB for shadow-tinted */
   --success: oklch(0.624 0.126 159);        /* green - zen #2f9e6b */
@@ -294,8 +294,8 @@
   --user-message-bubble-dimmed: oklch(from var(--foreground) l c h / 0.03);
   --accent: oklch(0.556 0.193 283);          /* zen purple, lifted for dark */
   --accent-rgb: 74, 64, 155;                /* darkened RGB for shadow-tinted (70% of accent) */
-  --info: oklch(0.78 0.14 70);               /* amber */
-  --info-rgb: 210, 155, 55;                  /* RGB for shadow-tinted */
+  --info: oklch(0.72 0.11 255);              /* zen info 蓝（暗色提亮） */
+  --info-rgb: 116, 167, 232;                 /* RGB for shadow-tinted */
   --warning: oklch(0.702 0.145 82);          /* zen warning, lifted for dark */
   --warning-rgb: 142, 104, 0;                /* RGB for shadow-tinted */
   --success: oklch(0.680 0.135 159);        /* green - zen dark */
@@ -1288,13 +1288,13 @@ html.dark[data-scenic] .fullscreen-overlay-background {
 }
 
 [data-sonner-toast][data-type="warning"] {
-  background: linear-gradient(rgba(var(--info-rgb), 0.07), rgba(var(--info-rgb), 0.07)),
+  background: linear-gradient(rgba(var(--warning-rgb), 0.07), rgba(var(--warning-rgb), 0.07)),
     oklch(from var(--popover) l c h / 0.8) !important;
 }
 
 [data-sonner-toast][data-type="warning"] [data-title],
 [data-sonner-toast][data-type="warning"] [data-description] {
-  color: color-mix(in srgb, rgb(var(--foreground-rgb)) 70%, rgb(var(--info-rgb))) !important;
+  color: color-mix(in srgb, rgb(var(--foreground-rgb)) 70%, rgb(var(--warning-rgb))) !important;
 }
 
 [data-sonner-toast][data-type="success"] {
@@ -1314,7 +1314,7 @@ html.dark[data-scenic] .fullscreen-overlay-background {
 }
 
 .dark [data-sonner-toast][data-type="warning"] {
-  background: linear-gradient(rgba(var(--info-rgb), 0.15), rgba(var(--info-rgb), 0.15)),
+  background: linear-gradient(rgba(var(--warning-rgb), 0.15), rgba(var(--warning-rgb), 0.15)),
     oklch(from var(--popover) l c h / 0.8) !important;
 }
 
