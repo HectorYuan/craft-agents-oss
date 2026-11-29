@@ -19,8 +19,10 @@ interface CollabData {
   health?: { level?: string; overall_score?: number }
 }
 interface InsightsData { count?: number; insights?: Array<{ type?: string }> }
-interface TeamAgent { slug: string; name: string; model: string; description: string; updated: string; path: string }
-interface TeamList { count?: number; dir?: string; items?: TeamAgent[] }
+interface TeamAgent { slug: string; name: string; model: string; description: string; updated: string; path: string
+  uses?: number; lastUsedAt?: string | null }
+interface TeamRecent { slug?: string; name?: string; uses?: number; lastUsedAt?: string | null }
+interface TeamList { count?: number; dir?: string; usagePath?: string; items?: TeamAgent[]; recent?: TeamRecent | null }
 interface SaveRes { success?: boolean; error?: string; hint?: string; field?: string; slug?: string
   readback?: { bytes?: number; sha256?: string; prompt_chars?: number } }
 
@@ -48,6 +50,9 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
   const synergy = Math.round(cl?.synergy_score ?? 0)
   const conflicts = (ins?.insights ?? []).length
   const agents = tl?.items ?? []
+  const recent = tl?.recent ?? null
+  const totalUses = agents.reduce((n, a) => n + (a.uses ?? 0), 0)
+  const usedAgents = agents.filter((a) => (a.uses ?? 0) > 0).length
 
   const bootstrap = useCallback(async () => {
     if (!workspaceId) return
@@ -181,7 +186,7 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-accent" />
             <h2 className="text-[13.5px] font-semibold text-foreground">Agent 列表</h2>
-            <span className="text-[11px] text-neutral">{agents.length} 条 · 名称 / 职责 / 状态</span>
+            <span className="text-[11px] text-neutral">{agents.length} 条 · 用过 {usedAgents} 条 / 共 {totalUses} 次</span>
           </div>
           <button type="button" onClick={() => { setEditing(null); setForm({ ...EMPTY_FORM }) }}
                   className="rounded-md border border-border px-2.5 py-1 text-[12px] text-accent hover:bg-accent/10">
@@ -205,6 +210,10 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
                   </div>
                   <div className="truncate text-[11.5px] text-neutral">
                     {a.description || '—'} · {a.model || '默认模型'} · {a.updated || '—'}
+                    {' · '}
+                    {(a.uses ?? 0) > 0
+                      ? `用过 ${a.uses} 次 · 最近 ${a.lastUsedAt || '—'}`
+                      : '未用过'}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -317,8 +326,20 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
             看图谱
           </button>
         </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border px-2.5 py-1.5 text-[11px]">
+          <span className="text-neutral">最近调用</span>
+          {recent ? (
+            <>
+              <span className="font-medium text-foreground">{recent.name}</span>
+              <span className="text-neutral">{recent.uses} 次 · {recent.lastUsedAt}</span>
+            </>
+          ) : (
+            <span className="text-neutral">还没有调用记录——列表里点「纸飞机」用定义开一次会话即计数</span>
+          )}
+        </div>
         <p className="mt-2 text-[10.5px] text-neutral">
-          「最近调用 N 次」要等会话侧按定义建会话后才有读数；现在三条入口都是真实跳转。
+          计量落 <code className="rounded bg-muted px-1 text-[10px]">{tl?.usagePath ?? '~/.zenskill/team/usage.jsonl'}</code>
+          （追加式，一次会话一条；建会话即计数，与是否发消息无关）。
         </p>
       </section>
     </div>
