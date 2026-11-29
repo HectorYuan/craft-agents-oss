@@ -88,6 +88,14 @@ function stateOf(g: GoalEntry): MilestoneState {
   return 'idle'
 }
 
+/** 空态：数据为空时不留白卡片，给一句人话 + 下一步去哪 */
+const EmptyState: React.FC<{ title: string; hint: string }> = ({ title, hint }) => (
+  <div className="flex flex-col items-start gap-1 rounded-[10px] border border-dashed border-border px-3 py-4">
+    <span className="text-[12.5px] font-medium text-foreground">{title}</span>
+    <span className="text-[11.5px] text-neutral">{hint}</span>
+  </div>
+)
+
 export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
   const { t } = useTranslation()
   const goals = useMcpTool<GoalProgressData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'goal_progress', {})
@@ -167,7 +175,9 @@ export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
         {loading && <p className="text-[12.5px] text-neutral">载入中…</p>}
         {failed && <p className="text-[12.5px] text-destructive">读取失败，稍后重试。</p>}
         {!loading && !failed && rows.length === 0 && (
-          <p className="text-[12.5px] text-neutral">还没有目标。到「画像 → 目标管理」新建第一个。</p>
+          <EmptyState
+            title="还没有里程碑"
+            hint="到「画像 → 目标管理」新建一个目标；有了截止日，这里会自动排出完成 / 进行 / 逾期 / 未开始四态。" />
         )}
 
         {rows.length > 0 && (
@@ -241,7 +251,11 @@ export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
           <h2 className="text-[13.5px] font-semibold text-foreground">里程碑 ↔ 待办</h2>
           <span className="text-[11px] text-neutral">标题前缀「[计划] 」即视为绑定</span>
         </div>
-        {rows.length === 0 && <p className="text-[12.5px] text-neutral">无里程碑可绑定。</p>}
+        {!loading && rows.length === 0 && (
+          <EmptyState
+            title="暂无绑定关系"
+            hint="里程碑建好后，点一次「转 P0 待办」，就会按标题前缀「[计划] 」自动绑定。" />
+        )}
         {rows.map(({ goal, key, bound }, i) => (
           <div key={goal.goal_id ?? i} className="border-t border-border py-2 first:border-t-0">
             <div className="flex items-center justify-between">
@@ -271,9 +285,15 @@ export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
           <Activity className="h-4 w-4 text-accent" />
           <h2 className="text-[13.5px] font-semibold text-foreground">计划健康</h2>
         </div>
+        {!loading && rows.length === 0 && (
+          <EmptyState
+            title="没有可读的健康数据"
+            hint="先有一个里程碑，这里才会给出「有对应待办 / 逾期 / 已完成」三项读数。" />
+        )}
+        {rows.length > 0 && (
         <div className="flex gap-6">
           <div>
-            <div className="text-[20px] font-semibold text-foreground">{withTodo}/{rows.length || 0}</div>
+            <div className="text-[20px] font-semibold text-foreground">{withTodo}/{rows.length}</div>
             <div className="text-[11px] text-neutral">有对应待办</div>
           </div>
           <div>
@@ -287,6 +307,7 @@ export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
             <div className="text-[11px] text-neutral">已完成</div>
           </div>
         </div>
+        )}
         {rows.length > 0 && withTodo < rows.length && (
           <p className="mt-2 flex items-center gap-1 text-[11.5px] text-neutral">
             <ArrowUpRight className="h-3 w-3" />
