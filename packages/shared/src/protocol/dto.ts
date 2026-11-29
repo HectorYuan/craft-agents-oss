@@ -151,6 +151,8 @@ export interface CreateSessionOptions {
   branchFromMessageId?: string
   /** Parent session ID used together with branchFromMessageId. */
   branchFromSessionId?: string
+  /** 团队 Agent 定义 slug：建会话后运行时把该定义挂成 system 提示词段（不占对话轮次）。 */
+  agentSlug?: string
   /** Bind the new session to a workspace project (inherits project's workingDirectory). */
   projectId?: string
   /** Mark the new session as a subtask of this parent session (undefined = top-level task). */

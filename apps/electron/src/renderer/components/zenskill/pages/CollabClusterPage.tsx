@@ -8,7 +8,7 @@
 import React, { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Network, Users, FileCode2, Send, PlugZap, Trash2, Pencil, Info } from 'lucide-react'
+import { Network, Users, FileCode2, Send, PlugZap, Trash2, Pencil } from 'lucide-react'
 import { navigate, routes, type Route } from '@/lib/navigate'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
@@ -27,21 +27,6 @@ interface SaveRes { success?: boolean; error?: string; hint?: string; field?: st
 interface Props { workspaceId?: string }
 
 const EMPTY_FORM = { name: '', model: '', description: '', prompt: '' }
-
-const DesignOnly: React.FC<{ title: string; points: string[] }> = ({ title, points }) => (
-  <div className="flex flex-col gap-1 rounded-[10px] border border-dashed border-border px-3 py-3">
-    <div className="flex items-center gap-2">
-      <span className="rounded-full bg-muted px-1.5 py-[1px] text-[10.5px] text-neutral">未接</span>
-      <span className="text-[12.5px] font-medium text-foreground">{title}</span>
-    </div>
-    {points.map((p) => (
-      <div key={p} className="flex items-start gap-2">
-        <Info className="mt-[3px] h-3 w-3 shrink-0 text-neutral" />
-        <span className="text-[11.5px] leading-[1.8] text-neutral">{p}</span>
-      </div>
-    ))}
-  </div>
-)
 
 export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
   const { t } = useTranslation()
@@ -131,23 +116,14 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
     }
   }, [workspaceId, editing, t, team])
 
-  const openChat = useCallback(async (a: TeamAgent) => {
-    let prompt = ''
-    if (workspaceId) {
-      try {
-        const r = await window.electronAPI.callMcpTool(workspaceId, ZENSKILL_SOURCE_SLUG, 'team_agent_get', { slug: a.slug })
-        const got = extractMcpJson(r) as { system_prompt?: string } | null
-        prompt = (got?.system_prompt ?? '').trim()
-      } catch { /* 取不到正文就只带名称与职责，不编提示词 */ }
-    }
+  const openChat = useCallback((a: TeamAgent) => {
     const lines = [`以「${a.name}」身份工作。`]
     if (a.description) lines.push(`职责：${a.description}`)
-    if (prompt) lines.push('', '工作规则：', prompt)
-    navigate(routes.action.newSession({ name: a.name, input: lines.join('\n'), send: false }))
+    navigate(routes.action.newSession({ name: a.name, input: lines.join('\n'), send: false, agent: a.slug }))
     toast.success(`已为 ${a.name} 开新会话`, {
-      description: prompt ? '定义正文已预填到首条消息，发送前可改' : '取不到定义正文，只带名称与职责',
+      description: '该定义已作为 system 提示词段挂进新会话（不占对话轮次）',
     })
-  }, [workspaceId])
+  }, [])
 
   if (!workspaceId) {
     return <div className="p-6 text-[13px] text-neutral">未连接 ZenSkill 工作区。</div>
@@ -303,7 +279,7 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
         <div className="mb-2 flex items-center gap-2">
           <Send className="h-4 w-4 text-accent" />
           <h2 className="text-[13.5px] font-semibold text-foreground">保存 · 对话</h2>
-          <span className="text-[11px] text-neutral">列表行「纸飞机」= 用定义开新会话</span>
+          <span className="text-[11px] text-neutral">行内「纸飞机」= 用定义开新会话（system 级）</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => navigate(routes.view.allSessions())}
@@ -316,9 +292,8 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
           </button>
         </div>
         <p className="mt-2 text-[10.5px] leading-[1.8] text-neutral">
-          点了行内纸飞机：取该定义的提示词正文 → 建一条新会话（会话名＝定义名）→ 正文预填进首条消息、不自动发送。
-          这是「开场说明」级复用；要做到 system 级注入（定义不占对话轮次、不被后续上下文挤掉），需要会话创建参数带上定义标识，
-          那条还没接。
+          点了行内纸飞机：建新会话时带定义标识（会话名＝定义名），运行时把该定义挂成 system 提示词段——不占对话轮次、
+          不会被后续消息挤掉；首条消息只放开场说明，正文不重复塞进对话。定义文件改了，下一条消息即生效。
         </p>
       </section>
 

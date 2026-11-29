@@ -715,6 +715,9 @@ export function NavigationProvider({
           if (parsed.params.project) {
             createOptions.projectId = parsed.params.project
           }
+          if (parsed.params.agent) {
+            createOptions.agentSlug = parsed.params.agent as string
+          }
           const session = await onCreateSession(workspaceId, createOptions)
 
           if (parsed.params.name) {
