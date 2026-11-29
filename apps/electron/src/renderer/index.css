@@ -1592,3 +1592,10 @@ html.dark[data-scenic] .fullscreen-overlay-background {
 .progression-celebrate {
   animation: progression-celebrate 3.2s ease-in-out infinite;
 }
+
+/* === ICON GLYPH (D4.2) ==================================================
+   图标线稿统一为 zen 口径 1.5。只拦「属性值=2」的默认图标：
+   - 显式 1.5 / 1.75 / 2.5 / 3 的图标保留原属性，作为语义例外（状态/警示加粗）
+   - 用一个属性选择器归一，避免改 666 处引用
+   判据由 scripts/check_icon_code.py 盯着（规则被删会红） */
+svg.lucide[stroke-width="2"] { stroke-width: 1.5; }

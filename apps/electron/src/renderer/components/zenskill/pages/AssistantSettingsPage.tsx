@@ -31,7 +31,11 @@ interface MemoryStats {
   episodic?: { count?: number }
   semantic?: Record<string, unknown>
 }
-interface MemoryData { stats?: MemoryStats }
+interface MemoryData {
+  stats?: MemoryStats
+  /** 今日新增（本地零点切分）；L3 语义无写入时间 ⇒ null */
+  added_today?: { working?: number; episodic?: number; semantic?: number | null }
+}
 interface AutomData { ok?: boolean; items?: Array<{ automation?: Record<string, unknown> }>; message?: string }
 interface PersonaMode { id?: string; name?: string; pronoun?: string; voice?: string }
 interface PersonaData { mode?: string; mode_name?: string; modes?: PersonaMode[] }
@@ -111,6 +115,8 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
       ?? 0
     return (s.working?.count ?? 0) + (s.episodic?.count ?? 0) + (typeof semantic === 'number' ? semantic : 0)
   }, [memData])
+  // 今日新增 = L1 + L2（L3 无写入时间，不算进来，避免把总数冒充增量）
+  const addedToday = (memData?.added_today?.working ?? 0) + (memData?.added_today?.episodic ?? 0)
   const automCount = (automData?.items ?? []).filter(
     (i) => Object.keys(i.automation ?? {}).length > 0,
   ).length
@@ -252,7 +258,12 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
           <button type="button" onClick={() => go('zenskill/memory' as Route)}
                   className="rounded-[10px] border border-border p-3 text-left hover:bg-muted">
             <div className="flex items-center gap-1 text-[11px] text-neutral"><Brain className="h-3 w-3" />记忆</div>
-            <div className="text-[19px] font-semibold text-foreground">{slow ? '…' : memoryCount}</div>
+            <div className="text-[19px] font-semibold text-foreground">
+              {slow ? '…' : memoryCount}
+              <span className="ml-1 text-[10.5px] font-normal text-neutral">
+                {slow ? '' : addedToday > 0 ? `今日 +${addedToday}` : '今日 +0'}
+              </span>
+            </div>
           </button>
           <button type="button" onClick={() => go('zenskill/skill-market' as Route)}
                   className="rounded-[10px] border border-border p-3 text-left hover:bg-muted">
@@ -317,7 +328,7 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
   `主动度      ${PROG_LABELS[progData?.mode ?? ''] ?? '—'}（来源 progression 状态）`,
   `称呼        智能体（固定，不随口吻变化）`,
   `境界        ${levelLabel || '—'}（来源 growth_dashboard · zenskill-core）`,
-  `记忆        ${memoryCount} 条（来源 memory_layers_stats）`,
+  `记忆        ${memoryCount} 条（今日 +${addedToday}，来源 memory_layers_stats.added_today）`,
   `技能        ${skillCount} 个（来源 growth_dashboard）`,
   `自动化      ${automCount} 条（来源 habit_automation list）`,
   `未接入      陪伴天数 / 会话数 / MBTI 推断`,
