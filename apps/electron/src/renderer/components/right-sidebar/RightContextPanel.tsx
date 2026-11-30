@@ -22,6 +22,9 @@ interface MemoryData {
   added_today?: { working?: number | null; episodic?: number | null; semantic?: number | null }
 }
 
+interface GraphNode { id?: string; name?: string; category?: string }
+interface GraphData { count?: number; skills?: GraphNode[]; edges?: unknown[]; stats?: { node_count?: number; edge_count?: number } }
+
 interface Props {
   sessionId: string
   workspaceId?: string
@@ -41,6 +44,7 @@ const Row: React.FC<{ label: string; value?: string }> = ({ label, value }) => (
 
 export function RightContextPanel({ sessionId, workspaceId, title, status, model, workingDirectory, onClose }: Props) {
   const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0 })
+  const graph = useMcpTool<GraphData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'skill_graph', {})
   const [width, setWidth] = React.useState(() => {
     const w = storage.get<number>(storage.KEYS.rightContextWidth, DEFAULT_W)
     return w >= MIN_W && w <= MAX_W ? w : DEFAULT_W
@@ -53,6 +57,17 @@ export function RightContextPanel({ sessionId, workspaceId, title, status, model
     ['L3 语义', Object.values(mem.stats.semantic ?? {}).reduce<number>((a, v) => a + (typeof v === 'number' ? v : 0), 0)],
   ] as const : []
   const added = (mem?.added_today?.working ?? 0) + (mem?.added_today?.episodic ?? 0)
+  const gr = React.useMemo(() => extractMcpJson(graph.data) as GraphData | null, [graph.data])
+  const grNodes = gr?.stats?.node_count ?? gr?.count ?? gr?.skills?.length ?? 0
+  const grEdges = gr?.stats?.edge_count ?? gr?.edges?.length ?? 0
+  const topCats = React.useMemo(() => {
+    const cnt = new Map<string, number>()
+    for (const n of gr?.skills ?? []) {
+      const c = n.category || 'general'
+      cnt.set(c, (cnt.get(c) ?? 0) + 1)
+    }
+    return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+  }, [gr])
 
   React.useEffect(() => {
     storage.set<number>(storage.KEYS.rightContextWidth, width)
@@ -122,6 +137,25 @@ export function RightContextPanel({ sessionId, workspaceId, title, status, model
         <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">全局记忆层计数，不是本会话切片。</p>
       </div>
 
+      <div className="border-b border-border px-3 py-2">
+        <div className="mb-1 flex items-baseline justify-between">
+          <span className="text-[11px] font-medium text-muted-foreground">技能图谱（全局）</span>
+          {gr && <span className="text-[10.5px] text-muted-foreground">节点 {grNodes} · 边 {grEdges}</span>}
+        </div>
+        {graph.loading ? (
+          <span className="text-[11px] text-muted-foreground">读取中…</span>
+        ) : topCats.length ? (
+          <div className="flex flex-wrap gap-x-3 gap-y-[2px]">
+            {topCats.map(([c, n]) => (
+              <span key={c} className="text-[11px] text-foreground">{c} <b className="font-semibold">{n}</b></span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-[11px] text-muted-foreground">图谱为空（先跑 collaboration_bootstrap）</span>
+        )}
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">全局网络结构；会话没有技能切片字段，故不给「本会话相关技能」。</p>
+      </div>
+
       <div className="flex min-h-0 flex-1 flex-col px-3 py-2">
         <span className="mb-1 text-[11px] font-medium text-muted-foreground">会话文件</span>
         <div className="min-h-0 flex-1 overflow-auto">
@@ -130,7 +164,7 @@ export function RightContextPanel({ sessionId, workspaceId, title, status, model
       </div>
 
       <div className="border-t border-border px-3 py-2 text-[10.5px] leading-relaxed text-muted-foreground">
-        记忆为全局层计数（尚无按会话切片）；图谱上下文未接入。
+        记忆与图谱均为全局口径；暂无按会话切片的存储。
       </div>
     </aside>
   )
