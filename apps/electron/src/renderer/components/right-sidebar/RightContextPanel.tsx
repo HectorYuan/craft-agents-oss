@@ -9,14 +9,22 @@
 import * as React from 'react'
 import { X } from 'lucide-react'
 import { SessionFilesSection } from './SessionFilesSection'
+import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
+import { ZENSKILL_SOURCE_SLUG } from '@/components/zenskill/zenskill-registry'
 import * as storage from '@/lib/local-storage'
 
 const MIN_W = 280
 const MAX_W = 480
 const DEFAULT_W = 320
 
+interface MemoryData {
+  stats?: { working?: { count?: number }; episodic?: { count?: number }; semantic?: Record<string, unknown> }
+  added_today?: { working?: number | null; episodic?: number | null; semantic?: number | null }
+}
+
 interface Props {
   sessionId: string
+  workspaceId?: string
   title?: string
   status?: string
   model?: string
@@ -31,12 +39,20 @@ const Row: React.FC<{ label: string; value?: string }> = ({ label, value }) => (
   </div>
 )
 
-export function RightContextPanel({ sessionId, title, status, model, workingDirectory, onClose }: Props) {
+export function RightContextPanel({ sessionId, workspaceId, title, status, model, workingDirectory, onClose }: Props) {
+  const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0 })
   const [width, setWidth] = React.useState(() => {
     const w = storage.get<number>(storage.KEYS.rightContextWidth, DEFAULT_W)
     return w >= MIN_W && w <= MAX_W ? w : DEFAULT_W
   })
   const dragRef = React.useRef<{ startX: number; startW: number } | null>(null)
+  const mem = React.useMemo(() => extractMcpJson(memory.data) as MemoryData | null, [memory.data])
+  const memLines = mem?.stats ? [
+    ['L1 工作', mem.stats.working?.count ?? 0],
+    ['L2 情景', mem.stats.episodic?.count ?? 0],
+    ['L3 语义', Object.values(mem.stats.semantic ?? {}).reduce<number>((a, v) => a + (typeof v === 'number' ? v : 0), 0)],
+  ] as const : []
+  const added = (mem?.added_today?.working ?? 0) + (mem?.added_today?.episodic ?? 0)
 
   React.useEffect(() => {
     storage.set<number>(storage.KEYS.rightContextWidth, width)
@@ -87,6 +103,25 @@ export function RightContextPanel({ sessionId, title, status, model, workingDire
         <Row label="目录" value={workingDirectory} />
       </div>
 
+      <div className="border-b border-border px-3 py-2">
+        <div className="mb-1 flex items-baseline justify-between">
+          <span className="text-[11px] font-medium text-muted-foreground">记忆（全局）</span>
+          {mem && <span className="text-[10.5px] text-muted-foreground">今日 +{added}</span>}
+        </div>
+        {memory.loading ? (
+          <span className="text-[11px] text-muted-foreground">读取中…</span>
+        ) : memLines.length ? (
+          <div className="flex gap-3">
+            {memLines.map(([l, v]) => (
+              <span key={l} className="text-[11px] text-foreground">{l} <b className="font-semibold">{v}</b></span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-[11px] text-muted-foreground">无读数（memory_layers_stats 未返回）</span>
+        )}
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">全局记忆层计数，不是本会话切片。</p>
+      </div>
+
       <div className="flex min-h-0 flex-1 flex-col px-3 py-2">
         <span className="mb-1 text-[11px] font-medium text-muted-foreground">会话文件</span>
         <div className="min-h-0 flex-1 overflow-auto">
@@ -95,7 +130,7 @@ export function RightContextPanel({ sessionId, title, status, model, workingDire
       </div>
 
       <div className="border-t border-border px-3 py-2 text-[10.5px] leading-relaxed text-muted-foreground">
-        记忆与图谱上下文尚未接入；此处只报会话自身与磁盘上的真实文件。
+        记忆为全局层计数（尚无按会话切片）；图谱上下文未接入。
       </div>
     </aside>
   )

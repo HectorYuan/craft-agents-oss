@@ -26,6 +26,7 @@ import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
 
 interface SkillRow { skill_id?: string; level?: string }
 interface GrowthData { count?: number; skills?: SkillRow[] }
+interface SummaryData { sessions_total?: number; today_sessions?: number; companion_days?: number; companion_since?: string | null }
 interface MemoryStats {
   working?: { count?: number }
   episodic?: { count?: number }
@@ -93,6 +94,7 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
   const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0 })
   const autom = useMcpTool<AutomData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'habit_automation', { action: 'list' })
   const persona = useMcpTool<PersonaData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'persona_mode', { action: 'status' })
+  const summary = useMcpTool<SummaryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'dashboard_summary', {})
   const prog = useMcpTool<ProgData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'progression_mode', {})
   const [busy, setBusy] = useState<string | null>(null)
   const [showSnapshot, setShowSnapshot] = useState(false)
@@ -148,6 +150,9 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
   }
 
   const slow = growth.loading || memory.loading || persona.loading
+  const sm2 = useMemo(() => extractMcpJson(summary.data) as SummaryData | null, [summary.data])
+  const companionDays = sm2?.companion_days ?? 0
+  const sessionsTotal = sm2?.sessions_total ?? 0
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 p-4">
@@ -180,8 +185,7 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
               )}
             </div>
             <p className="mt-1 text-[11.5px] text-neutral">
-              常驻助手 · 本地运行 · 记忆 {slow ? '…' : memoryCount} 条 · 技能 {slow ? '…' : skillCount} 个 · 已陪伴 —
-              <span className="ml-1" title="现有 MCP 无陪伴天数读数">（该读数未接入）</span>
+              常驻助手 · 本地运行 · 记忆 {slow ? '…' : memoryCount} 条 · 技能 {slow ? '…' : skillCount} 个 · 已陪伴 {summary.loading ? '…' : companionDays} 天 · 会话 {summary.loading ? '…' : sessionsTotal} 段
             </p>
             <div className="mt-2 flex flex-wrap gap-[6px]">
               {BOUNDARIES.map((b) => (
@@ -331,7 +335,9 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
   `记忆        ${memoryCount} 条（今日 +${addedToday}，来源 memory_layers_stats.added_today）`,
   `技能        ${skillCount} 个（来源 growth_dashboard）`,
   `自动化      ${automCount} 条（来源 habit_automation list）`,
-  `未接入      陪伴天数 / 会话数 / MBTI 推断`,
+  `陪伴        ${companionDays} 天（自 ${sm2?.companion_since ?? '—'} 首段会话，来源 dashboard_summary.companion_days）`,
+  `会话        ${sessionsTotal} 段（今日 ${sm2?.today_sessions ?? 0}，来源 dashboard_summary.sessions_total）`,
+  `未接入      MBTI 推断`,
 ].join('\n')}
           </pre>
         </SectionCard>
