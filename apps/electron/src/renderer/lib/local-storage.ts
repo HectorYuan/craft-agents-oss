@@ -60,6 +60,8 @@ export const KEYS = {
   // Workspace navigation state (workspace-scoped via suffix = workspaceSlug)
   // Stores the full URL search string so switching back restores panels/focus/sidebar
   workspaceUrl: 'workspace-url',
+  // 右栏「上下文」面板宽度（280–480）
+  rightContextWidth: 'right-context-width',
 } as const
 
 export type StorageKey = typeof KEYS[keyof typeof KEYS]

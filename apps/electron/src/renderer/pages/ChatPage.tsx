@@ -8,11 +8,12 @@
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAtomValue, useSetAtom } from 'jotai'
-import { AlertCircle, Globe, Copy, RefreshCw, Link2Off, Info, Pencil } from 'lucide-react'
+import { AlertCircle, Globe, Copy, RefreshCw, Link2Off, Info, Pencil, PanelRight } from 'lucide-react'
 import { ChatDisplay, type ChatDisplayHandle } from '@/components/app-shell/ChatDisplay'
 import { PanelHeader } from '@/components/app-shell/PanelHeader'
 // ★ 第十九批 D 段：会话域的 ZenSkill 读数条（轮次 / 能量点 / 注意力分钟）
 import { DomainReadout } from '@/components/zenskill/panels/DomainReadout'
+import { RightContextPanel } from '@/components/right-sidebar/RightContextPanel'
 import { SessionMenu } from '@/components/app-shell/SessionMenu'
 import { CompactSessionMenu } from '@/components/app-shell/CompactSessionMenu'
 import { SessionInfoPopover } from '@/components/app-shell/SessionInfoPopover'
@@ -39,6 +40,8 @@ export interface ChatPageProps {
 
 const ChatPage = React.memo(function ChatPage({ sessionId }: ChatPageProps) {
   const { t } = useTranslation()
+  // 右栏「上下文」面板开关（v1：会话信息 + 会话文件）
+  const [contextOpen, setContextOpen] = React.useState(false)
   // Diagnostic: mark when component runs
   React.useLayoutEffect(() => {
     rendererPerf.markSessionSwitch(sessionId, 'panel.mounted')
@@ -641,12 +644,29 @@ const ChatPage = React.memo(function ChatPage({ sessionId }: ChatPageProps) {
   }, [isTaskOrchestrator, handleEditTask, t])
 
   const primaryHeaderAction = isCompactMode ? compactInfoButton : shareButton
+  const contextButton = (
+    <button
+      type="button"
+      onClick={() => setContextOpen((v) => !v)}
+      aria-pressed={contextOpen}
+      className={contextOpen ? 'rounded-md p-1.5 bg-muted text-foreground' : 'rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground'}
+      title={contextOpen ? '收起上下文' : '展开上下文'}
+    >
+      <PanelRight className="h-4 w-4" />
+    </button>
+  )
   const headerActions = editTaskButton ? (
     <div className="flex items-center gap-1.5">
       {editTaskButton}
+      {contextButton}
       {primaryHeaderAction}
     </div>
-  ) : primaryHeaderAction
+  ) : (
+    <div className="flex items-center gap-1.5">
+      {contextButton}
+      {primaryHeaderAction}
+    </div>
+  )
 
   // Build title menu content for chat sessions using shared SessionMenu.
   // Desktop uses Radix DropdownMenu via PanelHeader; compact mode uses a
@@ -819,7 +839,8 @@ const ChatPage = React.memo(function ChatPage({ sessionId }: ChatPageProps) {
       <div className="h-full flex flex-col">
         <PanelHeader  title={displayTitle} titleMenu={titleMenu} compactTitleMenu={compactTitleMenu} leadingAction={leadingAction} actions={headerActions} rightSidebarButton={rightSidebarButton} isRegeneratingTitle={isAsyncOperationOngoing} />
         <DomainReadout workspaceId={activeWorkspaceId || undefined} />
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex min-h-0">
+          <div className="flex min-w-0 flex-1 flex-col min-h-0">
           <ChatDisplay
             ref={chatDisplayRef}
             session={session}
@@ -868,6 +889,17 @@ const ChatPage = React.memo(function ChatPage({ sessionId }: ChatPageProps) {
             compactMode={!!isCompactMode}
             enableCompactModelPicker={!!isCompactMode}
           />
+          </div>
+          {contextOpen && (
+            <RightContextPanel
+              sessionId={sessionId}
+              title={displayTitle}
+              status={currentSessionStatus}
+              model={effectiveModel}
+              workingDirectory={session?.workingDirectory}
+              onClose={() => setContextOpen(false)}
+            />
+          )}
         </div>
       </div>
       <RenameDialog
