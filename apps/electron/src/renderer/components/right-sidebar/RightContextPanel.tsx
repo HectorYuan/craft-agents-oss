@@ -8,6 +8,9 @@
 
 import * as React from 'react'
 import { X } from 'lucide-react'
+import { useAtomValue } from 'jotai'
+import { sessionMetaMapAtom } from '@/atoms/sessions'
+import { useNavigation } from '@/contexts/NavigationContext'
 import { SessionFilesSection } from './SessionFilesSection'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZENSKILL_SOURCE_SLUG } from '@/components/zenskill/zenskill-registry'
@@ -44,6 +47,9 @@ const Row: React.FC<{ label: string; value?: string }> = ({ label, value }) => (
 )
 
 export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, status, model, workingDirectory, onClose }: Props) {
+  const { navigateToSession } = useNavigation()
+  const metaMap = useAtomValue(sessionMetaMapAtom)
+  const currentMeta = metaMap.get(sessionId)
   const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0 })
   const graph = useMcpTool<GraphData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'skill_graph', {})
   const [width, setWidth] = React.useState(() => {
@@ -84,6 +90,23 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
       return !!ed.from && !!ed.to && set.has(ed.from) && set.has(ed.to)
     }).length
   }, [gr, sessionSlugs])
+
+  // 历史会话：同项目（无项目则同工作区）的其余会话，按最近消息倒序取前 6 条
+  const history = React.useMemo(() => {
+    const pid = currentMeta?.projectId
+    const wid = workspaceId ?? currentMeta?.workspaceId
+    return [...metaMap.values()]
+      .filter((m) => m.id !== sessionId && !m.hidden && !m.isArchived)
+      .filter((m) => (pid ? m.projectId === pid : wid ? m.workspaceId === wid : true))
+      .sort((a, b) => (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0))
+      .slice(0, 6)
+  }, [metaMap, sessionId, currentMeta?.projectId, currentMeta?.workspaceId, workspaceId])
+  const fmtTime = (ms?: number) => {
+    if (!ms) return ''
+    const d = new Date(ms)
+    const sameDay = new Date().toDateString() === d.toDateString()
+    return sameDay ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getMonth() + 1}/${d.getDate()}`
+  }
 
   React.useEffect(() => {
     storage.set<number>(storage.KEYS.rightContextWidth, width)
@@ -190,7 +213,33 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
         ) : (
           <span className="text-[11px] text-muted-foreground">图谱为空（先跑 collaboration_bootstrap）</span>
         )}
-        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">全局网络结构；会话没有技能切片字段，故不给「本会话相关技能」。</p>
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">全局网络结构，不是本会话用量。</p>
+      </div>
+
+      <div className="border-b border-border px-3 py-2">
+        <div className="mb-1 flex items-baseline justify-between">
+          <span className="text-[11px] font-medium text-muted-foreground">历史会话</span>
+          <span className="text-[10.5px] text-muted-foreground">{history.length ? `${history.length} 段` : '同项目'}</span>
+        </div>
+        {history.length === 0 ? (
+          <span className="text-[11px] text-muted-foreground">暂无其它会话</span>
+        ) : (
+          <div className="flex flex-col">
+            {history.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => navigateToSession(m.id)}
+                className="flex items-baseline gap-2 rounded-md px-1 py-0.5 text-left hover:bg-muted"
+                title={m.name || m.preview || m.id}
+              >
+                <span className="min-w-0 flex-1 truncate text-[11px] text-foreground">{m.name || m.preview || m.id}</span>
+                <span className="shrink-0 text-[10.5px] text-muted-foreground">{fmtTime(m.lastMessageAt)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">同项目的其它会话，按最近消息倒序；点条目直接切过去。</p>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col px-3 py-2">
