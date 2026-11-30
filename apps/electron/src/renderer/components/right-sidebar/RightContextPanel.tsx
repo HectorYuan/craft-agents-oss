@@ -28,6 +28,7 @@ interface GraphData { count?: number; skills?: GraphNode[]; edges?: unknown[]; s
 interface Props {
   sessionId: string
   workspaceId?: string
+  skillSlugs?: string[]
   title?: string
   status?: string
   model?: string
@@ -42,7 +43,7 @@ const Row: React.FC<{ label: string; value?: string }> = ({ label, value }) => (
   </div>
 )
 
-export function RightContextPanel({ sessionId, workspaceId, title, status, model, workingDirectory, onClose }: Props) {
+export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, status, model, workingDirectory, onClose }: Props) {
   const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0 })
   const graph = useMcpTool<GraphData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'skill_graph', {})
   const [width, setWidth] = React.useState(() => {
@@ -68,6 +69,21 @@ export function RightContextPanel({ sessionId, workspaceId, title, status, model
     }
     return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
   }, [gr])
+  const sessionSlugs = React.useMemo(() => (skillSlugs ?? []).filter(Boolean), [skillSlugs])
+  const related = React.useMemo(() => {
+    if (!sessionSlugs.length) return []
+    const byId = new Map((gr?.skills ?? []).map((n) => [n.id ?? '', n]))
+    return sessionSlugs.map((id) => byId.get(id)).filter((n): n is GraphNode => !!n)
+  }, [gr, sessionSlugs])
+  const relatedEdges = React.useMemo(() => {
+    if (!sessionSlugs.length || !gr?.edges) return 0
+    const set = new Set(sessionSlugs)
+    return gr.edges.filter((e) => {
+      if (!e || typeof e !== 'object') return false
+      const ed = e as { from?: string; to?: string }
+      return !!ed.from && !!ed.to && set.has(ed.from) && set.has(ed.to)
+    }).length
+  }, [gr, sessionSlugs])
 
   React.useEffect(() => {
     storage.set<number>(storage.KEYS.rightContextWidth, width)
@@ -135,6 +151,27 @@ export function RightContextPanel({ sessionId, workspaceId, title, status, model
           <span className="text-[11px] text-muted-foreground">无读数（memory_layers_stats 未返回）</span>
         )}
         <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">全局记忆层计数，不是本会话切片。</p>
+      </div>
+
+      <div className="border-b border-border px-3 py-2">
+        <div className="mb-1 flex items-baseline justify-between">
+          <span className="text-[11px] font-medium text-muted-foreground">本会话相关技能</span>
+          {sessionSlugs.length > 0 && <span className="text-[10.5px] text-muted-foreground">组内边 {relatedEdges}</span>}
+        </div>
+        {sessionSlugs.length === 0 ? (
+          <span className="text-[11px] text-muted-foreground">未记录（本会话还没手动选过技能）</span>
+        ) : (
+          <div className="flex flex-wrap gap-1">
+            {related.length ? related.map((n) => (
+              <span key={n.id} className="rounded-full border border-border px-2 leading-tight text-[11px] text-foreground">
+                {n.name || n.id}
+              </span>
+            )) : sessionSlugs.map((id) => (
+              <span key={id} className="rounded-full border border-border px-2 leading-tight text-[11px] text-muted-foreground">{id}</span>
+            ))}
+          </div>
+        )}
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">来自会话内手动选择的技能并集（skillSlugs，随发送落库）。</p>
       </div>
 
       <div className="border-b border-border px-3 py-2">

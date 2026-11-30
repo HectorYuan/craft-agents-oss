@@ -894,6 +894,7 @@ const ChatPage = React.memo(function ChatPage({ sessionId }: ChatPageProps) {
             <RightContextPanel
               sessionId={sessionId}
               workspaceId={activeWorkspaceId || undefined}
+              skillSlugs={session?.skillSlugs}
               title={displayTitle}
               status={currentSessionStatus}
               model={effectiveModel}

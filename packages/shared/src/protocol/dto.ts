@@ -67,6 +67,8 @@ export interface Session {
    */
   hasUnread?: boolean
   enabledSourceSlugs?: string[]
+  /** 会话级技能标识：手动选过的技能并集（右栏「本会话相关技能」） */
+  skillSlugs?: string[]
   workingDirectory?: string
   sessionFolderPath?: string
   sharedUrl?: string
@@ -144,6 +146,8 @@ export interface CreateSessionOptions {
   labels?: string[]
   isFlagged?: boolean
   enabledSourceSlugs?: string[]
+  /** 建会话时带的技能标识（右栏「本会话相关技能」） */
+  skillSlugs?: string[]
   /**
    * Message ID to branch from. This is a hard context cutoff:
    * the new session must not include model context from later parent messages.
