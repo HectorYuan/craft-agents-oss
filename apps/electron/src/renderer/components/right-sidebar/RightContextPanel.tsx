@@ -23,6 +23,14 @@ const DEFAULT_W = 320
 interface MemoryData {
   stats?: { working?: { count?: number }; episodic?: { count?: number }; semantic?: Record<string, unknown> }
   added_today?: { working?: number | null; episodic?: number | null; semantic?: number | null }
+  session_slice?: {
+    session_id?: string
+    count?: number
+    working?: number
+    episodic?: number
+    added_today?: number
+    items?: { id?: string; content?: string }[]
+  } | null
 }
 
 interface GraphNode { id?: string; name?: string; category?: string }
@@ -50,7 +58,7 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
   const { navigateToSession } = useNavigation()
   const metaMap = useAtomValue(sessionMetaMapAtom)
   const currentMeta = metaMap.get(sessionId)
-  const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0 })
+  const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0, session_id: sessionId })
   const graph = useMcpTool<GraphData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'skill_graph', {})
   const [width, setWidth] = React.useState(() => {
     const w = storage.get<number>(storage.KEYS.rightContextWidth, DEFAULT_W)
@@ -64,6 +72,7 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
     ['L3 语义', Object.values(mem.stats.semantic ?? {}).reduce<number>((a, v) => a + (typeof v === 'number' ? v : 0), 0)],
   ] as const : []
   const added = (mem?.added_today?.working ?? 0) + (mem?.added_today?.episodic ?? 0)
+  const sl = mem?.session_slice ?? null
   const gr = React.useMemo(() => extractMcpJson(graph.data) as GraphData | null, [graph.data])
   const grNodes = gr?.stats?.node_count ?? gr?.count ?? gr?.skills?.length ?? 0
   const grEdges = gr?.stats?.edge_count ?? gr?.edges?.length ?? 0
@@ -155,6 +164,25 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
         <Row label="状态" value={status} />
         <Row label="模型" value={model} />
         <Row label="目录" value={workingDirectory} />
+      </div>
+
+      <div className="border-b border-border px-3 py-2">
+        <div className="mb-1 flex items-baseline justify-between">
+          <span className="text-[11px] font-medium text-muted-foreground">本会话记忆</span>
+          {sl && <span className="text-[10.5px] text-muted-foreground">{sl.count ?? 0} 条{sl.added_today ? ` · 今日 +${sl.added_today}` : ''}</span>}
+        </div>
+        {memory.loading ? (
+          <span className="text-[11px] text-muted-foreground">读取中…</span>
+        ) : !sl || (sl.count ?? 0) === 0 ? (
+          <span className="text-[11px] text-muted-foreground">本会话还没写入记忆（记忆工具或会话摘要写入后会出现在这里）</span>
+        ) : (
+          <div className="flex flex-col gap-0.5">
+            {(sl.items ?? []).slice(0, 2).map((it) => (
+              <span key={it.id} className="truncate text-[11px] text-foreground" title={it.content}>{it.content}</span>
+            ))}
+          </div>
+        )}
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">只认打了 session:&lt;id&gt; 标签的记忆；历史未打标的一律不计入。</p>
       </div>
 
       <div className="border-b border-border px-3 py-2">
