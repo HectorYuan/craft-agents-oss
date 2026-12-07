@@ -89,7 +89,7 @@ function eventTimeOf(e: GtdCalendarEventWithId): string {
 /** Empty state with an inline lucide icon, following the panels' muted style */
 function EmptyHint({ icon: Icon, text }: { icon: React.ComponentType<{ className?: string }>; text: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 py-3 text-muted-foreground/60">
+    <div className="flex flex-col items-center gap-1 py-3 text-faint-foreground">
       <Icon className="h-4 w-4" />
       <span className="text-sm italic">{text}</span>
     </div>
@@ -524,7 +524,7 @@ export function CalendarPanel({
                           )}
                           {(e.reminder_before_min ?? 0) > 0 && (
                             <span
-                              className="text-xs text-muted-foreground/60 shrink-0 tabular-nums"
+                              className="text-xs text-faint-foreground shrink-0 tabular-nums"
                               title={t('zenskill.gtd.calendar.reminderLabel', '提前提醒')}
                             >
                               {t('zenskill.gtd.calendar.reminderAhead', '提前 {{n}} 分', { n: e.reminder_before_min })}

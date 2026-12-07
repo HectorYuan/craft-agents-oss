@@ -88,7 +88,7 @@ function ProjectActions({ projectId, workspaceId, sourceSlug }: { projectId: str
   }
   if (items.length === 0) {
     return (
-      <div className="pl-6 pb-1 flex items-center gap-1 text-sm text-muted-foreground/60 italic">
+      <div className="pl-6 pb-1 flex items-center gap-1 text-sm text-faint-foreground italic">
         <CircleDashed className="h-3 w-3" />
         {t('zenskill.gtd.projects.actionsEmpty')}
       </div>
@@ -234,7 +234,7 @@ export function ProjectsPanel({
       )}
       {projects.length === 0 ? (
         isFull ? (
-          <div className="flex flex-col items-center gap-1 py-3 text-muted-foreground/60">
+          <div className="flex flex-col items-center gap-1 py-3 text-faint-foreground">
             <FolderKanban className="h-4 w-4" />
             <span className="text-sm italic">{t('zenskill.gtd.projects.empty')}</span>
             {onAddProject && (
@@ -268,7 +268,7 @@ export function ProjectsPanel({
                     </button>
                   ) : null}
                   <span className="truncate flex-1">{p.name}</span>
-                  {p.status && <span className="text-xs text-muted-foreground/60 shrink-0">{p.status}</span>}
+                  {p.status && <span className="text-xs text-faint-foreground shrink-0">{p.status}</span>}
                   {/* ★ 第二十一批 C 段：`progress` 是 **0–1 比例**（后端已统一口径）。
                       ★ `available === false` ⇒ **还没有行动可统计** ⇒ 不画进度条
                         （不拿 0% 冒充「一件都没做」）。 */}

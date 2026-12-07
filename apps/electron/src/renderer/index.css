@@ -195,7 +195,8 @@
   --secondary: oklch(from var(--foreground) l c h / 0.05);
   --secondary-foreground: var(--foreground);
   --muted: oklch(from var(--foreground) l c h / 0.05);
-  --muted-foreground: var(--foreground-50);
+  --muted-foreground: oklch(0.487 0.0163 258.4);  /* zen sub #5a6069：以 zen 为准（2026-12-07）；原 var(--foreground-50)=#86898e，ΔE 15.8 */
+  --faint-foreground: oklch(0.6612 0.015 258.4);  /* zen faint #8d939c：弱化文字独立成档（2026-12-07）；原走 muted-foreground/60 合成=#969aa1，ΔE 2.8 */
   --card: oklch(1 0 0);                      /* zen 白卡：灰底 + 白卡，靠描边分层 */
   --card-foreground: var(--foreground);
   --popover: var(--background);
@@ -335,6 +336,7 @@
   --secondary-foreground: var(--foreground);
   --muted: oklch(from var(--foreground) l c h / 0.05);
   --muted-foreground: var(--foreground-50);
+  --faint-foreground: var(--foreground-30);  /* 暗色等效：原 muted-foreground/60 合成=#4c4e54 ≈ fg30% #4c4e55 */
   --card: var(--background);                /* 暗色：卡面随底（深色下白卡会刺眼） */
   --card-foreground: var(--foreground);
   --popover: var(--background);
@@ -492,6 +494,7 @@ html[data-font="inter"] {
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
   --color-destructive-foreground: var(--background);
   --color-border: var(--border);
   --color-input: var(--input);

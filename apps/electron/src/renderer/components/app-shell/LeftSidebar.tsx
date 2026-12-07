@@ -238,7 +238,7 @@ export function LeftSidebar({ links, isCollapsed, getItemProps, focusedItemId, i
             <div className="group/section">
               {link.sectionLabel && (
                 <div
-                  className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider"
+                  className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-faint-foreground uppercase tracking-wider"
                   aria-hidden="true"
                 >
                   {link.sectionLabel}

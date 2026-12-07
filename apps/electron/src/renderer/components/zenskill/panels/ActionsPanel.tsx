@@ -586,7 +586,7 @@ export function ActionsPanel({
         <div key={g.key}>
           <div className={`flex items-center gap-1 text-xs font-medium px-2 pt-1.5 ${g.danger ? 'text-destructive-text' : 'text-muted-foreground'}`}>
             {g.label}
-            <span className="text-muted-foreground/60">({g.items.length})</span>
+            <span className="text-faint-foreground">({g.items.length})</span>
           </div>
           {g.items.map(renderRow)}
         </div>
@@ -803,7 +803,7 @@ export function ActionsPanel({
               >
                 <div className="text-xs font-medium text-muted-foreground mb-1 flex items-center justify-between">
                   <span>{labelFor(col)}</span>
-                  <span className="text-muted-foreground/60">{colItems.length}</span>
+                  <span className="text-faint-foreground">{colItems.length}</span>
                 </div>
                 <div className="space-y-1">
                   {colItems.slice(0, 10).map((a) => (
@@ -835,7 +835,7 @@ export function ActionsPanel({
         </div>
       ) : filtered.length === 0 ? (
         isFull ? (
-          <div className="flex flex-col items-center gap-1 py-3 text-muted-foreground/60">
+          <div className="flex flex-col items-center gap-1 py-3 text-faint-foreground">
             <CircleDashed className="h-4 w-4" />
             <span className="text-sm italic">{t('zenskill.gtd.actions.empty', 'No pending actions')}</span>
           </div>

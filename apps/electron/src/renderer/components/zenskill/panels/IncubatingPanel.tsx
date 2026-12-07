@@ -97,13 +97,13 @@ function IncubatingEntry({
           </span>
         )}
         {checkInDays !== null && (
-          <span className="text-xs text-muted-foreground/60 shrink-0 tabular-nums" title={item.check_after}>
+          <span className="text-xs text-faint-foreground shrink-0 tabular-nums" title={item.check_after}>
             {checkInDays > 0
               ? t('zenskill.gtd.incubating.checkIn', { days: checkInDays, defaultValue: '{{days}} 天后复查' })
               : t('zenskill.gtd.incubating.checkDue', '已到复查期')}
           </span>
         )}
-        <span className="text-xs text-muted-foreground/60 tabular-nums shrink-0" title={t('zenskill.gtd.incubating.maturity')}>
+        <span className="text-xs text-faint-foreground tabular-nums shrink-0" title={t('zenskill.gtd.incubating.maturity')}>
           {pct}%
         </span>
         {isFull && mature && onPromote && (
@@ -345,7 +345,7 @@ export function IncubatingPanel({
               <div key={g.key}>
                 <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground px-2 pt-0.5">
                   {g.label}
-                  <span className="text-muted-foreground/60">({g.items.length})</span>
+                  <span className="text-faint-foreground">({g.items.length})</span>
                 </div>
                 {g.items.length === 0 ? (
                   <div className="text-xs text-muted-foreground italic pl-5 py-0.5">
@@ -377,7 +377,7 @@ export function IncubatingPanel({
               </div>
             ))}
           </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground/60 pl-2 pt-2.5">
+          <div className="flex items-center gap-1 text-xs text-faint-foreground pl-2 pt-2.5">
             <Sprout className="h-3 w-3 shrink-0" />
             {t('zenskill.gtd.incubating.zenloopHint')}
           </div>

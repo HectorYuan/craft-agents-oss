@@ -260,7 +260,7 @@ export function ServerDirectoryBrowser({
               }
               <span className="truncate">{entry.name}</span>
               {entry.isSymlink && (
-                <span className="text-xs text-muted-foreground/60 shrink-0">symlink</span>
+                <span className="text-xs text-faint-foreground shrink-0">symlink</span>
               )}
             </button>
           ))}

@@ -208,7 +208,7 @@ function ProcessingIndicator({ cycleMs = 10000, counting = true, elapsed: initia
         </motion.span>
         {/* Counter - no animation, just updates instantly */}
         {elapsed >= 1 && (
-          <span className="text-muted-foreground/60 ml-1 tabular-nums">
+          <span className="text-faint-foreground ml-1 tabular-nums">
             {elapsed}s
           </span>
         )}

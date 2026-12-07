@@ -224,7 +224,7 @@ function GroupHeader({
       <div className="absolute inset-y-0.5 left-2 right-2 rounded-[6px] group-hover:bg-foreground/[0.03] transition-colors pointer-events-none" />
       <ChevronRight
         className={cn(
-          'h-3 w-3 text-muted-foreground/60 transition-transform relative',
+          'h-3 w-3 text-faint-foreground transition-transform relative',
           !isCollapsed && 'rotate-90'
         )}
       />

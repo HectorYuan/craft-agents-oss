@@ -360,7 +360,7 @@ export function MemoryBrowser({ workspaceId }: ZenSkillPageProps) {
                         <span className="text-xs text-muted-foreground truncate">{item.skill_id}</span>
                       )}
                       {item.date && (
-                        <span className="text-xs text-muted-foreground/60 shrink-0 ml-auto">{item.date}</span>
+                        <span className="text-xs text-faint-foreground shrink-0 ml-auto">{item.date}</span>
                       )}
                     </div>
                   </div>
@@ -389,7 +389,7 @@ export function MemoryBrowser({ workspaceId }: ZenSkillPageProps) {
                     <span className="px-1 py-px rounded bg-accent/10 text-accent font-medium">{f.subject}</span>
                     <span className="text-muted-foreground">—[{f.predicate}]→</span>
                     <span className="min-w-0 flex-1">{f.object}</span>
-                    <span className="text-muted-foreground/60 shrink-0 tabular-nums">{Math.round(f.confidence * 100)}%</span>
+                    <span className="text-faint-foreground shrink-0 tabular-nums">{Math.round(f.confidence * 100)}%</span>
                   </div>
                 </div>
               ))}
@@ -421,7 +421,7 @@ export function MemoryBrowser({ workspaceId }: ZenSkillPageProps) {
                       <span className="min-w-0 flex-1 break-words">{r.message}</span>
                     </div>
                     {dateShow && (
-                      <div className="text-muted-foreground/60 mt-1">
+                      <div className="text-faint-foreground mt-1">
                         {dateShow}{dateMore}
                       </div>
                     )}

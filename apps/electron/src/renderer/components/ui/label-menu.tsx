@@ -223,7 +223,7 @@ export function InlineLabelMenu({
             {filteredStates_.length > 0 && (
               <>
                 {showSectionHeaders && (
-                  <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider">
+                  <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-faint-foreground uppercase tracking-wider">
                     States
                   </div>
                 )}
@@ -272,7 +272,7 @@ export function InlineLabelMenu({
             {filteredItems.length > 0 && (
               <>
                 {showSectionHeaders && (
-                  <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider">
+                  <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-faint-foreground uppercase tracking-wider">
                     Labels
                   </div>
                 )}

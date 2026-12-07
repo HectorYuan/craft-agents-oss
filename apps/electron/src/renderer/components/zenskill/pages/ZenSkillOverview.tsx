@@ -337,7 +337,7 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
                   <span className={ZS.body + ' font-medium text-muted-foreground'}>
                     {t('zenskill.overview.growth', 'Growth')} — {growth.data.skills[0].skill_id}
                   </span>
-                  <span className={ZS.micro + ' text-muted-foreground/60 ml-auto'}>
+                  <span className={ZS.micro + ' text-faint-foreground ml-auto'}>
                     {growth.data.skills[0].level
                       ? t(
                           `zenskill.skillGraph.level.${growth.data.skills[0].level.toUpperCase()}`,
@@ -363,7 +363,7 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
                     {t('zenskill.overview.achievements', 'Achievements')} ({achievements.data.badges!.length}/{(achievements.data.badges?.length ?? 0) + (achievements.data.locked?.length ?? 0)})
                   </span>
                   {achievements.data.completion_rate != null && (
-                    <span className={ZS.micro + ' text-muted-foreground/60 ml-auto'}>
+                    <span className={ZS.micro + ' text-faint-foreground ml-auto'}>
                       {Math.round(achievements.data.completion_rate * 100)}%
                     </span>
                   )}

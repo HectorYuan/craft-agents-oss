@@ -438,7 +438,7 @@ export function ProgressionBar({ workspaceId, progressions, mode }: ProgressionB
                     disabled={busy}
                     title={t('zenskill.progression.dismiss')}
                     aria-label={t('zenskill.progression.dismiss')}
-                    className="inline-flex shrink-0 items-center rounded p-0.5 text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-muted-foreground disabled:opacity-40"
+                    className="inline-flex shrink-0 items-center rounded p-0.5 text-faint-foreground transition-colors hover:bg-muted/60 hover:text-muted-foreground disabled:opacity-40"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -490,7 +490,7 @@ export function ProgressionBar({ workspaceId, progressions, mode }: ProgressionB
                     disabled={busy || sharing}
                     title={t('zenskill.progression.dismiss')}
                     aria-label={t('zenskill.progression.dismiss')}
-                    className="inline-flex shrink-0 items-center rounded p-0.5 text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-muted-foreground disabled:opacity-40"
+                    className="inline-flex shrink-0 items-center rounded p-0.5 text-faint-foreground transition-colors hover:bg-muted/60 hover:text-muted-foreground disabled:opacity-40"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -529,7 +529,7 @@ export function ProgressionBar({ workspaceId, progressions, mode }: ProgressionB
               onClick={() => dismiss(id)}
               title={t('zenskill.progression.dismiss')}
               aria-label={t('zenskill.progression.dismiss')}
-              className="inline-flex shrink-0 items-center rounded p-0.5 text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-muted-foreground"
+              className="inline-flex shrink-0 items-center rounded p-0.5 text-faint-foreground transition-colors hover:bg-muted/60 hover:text-muted-foreground"
             >
               <X className="h-3 w-3" />
             </button>

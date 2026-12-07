@@ -128,7 +128,7 @@ export function InsightsPanel({
                 </span>
 
                 {/* 标题 */}
-                <span className={`flex-1 ${isRead ? 'text-muted-foreground/60' : 'text-foreground'}`}>
+                <span className={`flex-1 ${isRead ? 'text-faint-foreground' : 'text-foreground'}`}>
                   {insight.title}
                 </span>
 
@@ -145,7 +145,7 @@ export function InsightsPanel({
                     {insight.content}
                   </div>
                   {insight.timestamp && (
-                    <div className="text-xs text-muted-foreground/60 mt-1">
+                    <div className="text-xs text-faint-foreground mt-1">
                       {insight.timestamp}
                     </div>
                   )}

@@ -161,7 +161,7 @@ export function LearningPathPage({ workspaceId, onNavigateToChat }: LearningPath
                   )}
                 </div>
                 {data.owned_skills && data.owned_skills.length > 0 && (
-                  <div className="text-xs text-muted-foreground/60 mt-1">
+                  <div className="text-xs text-faint-foreground mt-1">
                     已有技能: {data.owned_skills.join(', ')}
                   </div>
                 )}
@@ -194,7 +194,7 @@ export function LearningPathPage({ workspaceId, onNavigateToChat }: LearningPath
                               {step.description}
                             </div>
                           )}
-                          <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground/60">
+                          <div className="flex items-center gap-2 mt-1 text-xs text-faint-foreground">
                             <span>~{step.estimated_interactions} {t('zenskill.learningPath.interactions', '次交互')}</span>
                             <span className="text-muted-foreground/30">·</span>
                             <button

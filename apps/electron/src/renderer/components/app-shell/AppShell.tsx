@@ -3303,7 +3303,7 @@ function AppShellContent({
                                 {/* Matched statuses */}
                                 {filterDropdownResults.states.length > 0 && (
                                   <>
-                                    <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider">
+                                    <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-faint-foreground uppercase tracking-wider">
                                       Statuses
                                     </div>
                                     {filterDropdownResults.states.map((state, index) => {
@@ -3391,7 +3391,7 @@ function AppShellContent({
                                 {/* Matched labels — flat list with parent breadcrumbs */}
                                 {filterDropdownResults.labels.length > 0 && (
                                   <>
-                                    <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wider">
+                                    <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium text-faint-foreground uppercase tracking-wider">
                                       Labels
                                     </div>
                                     {filterDropdownResults.labels.map((item, index) => {

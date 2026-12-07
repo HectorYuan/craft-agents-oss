@@ -41,7 +41,7 @@ export function AchievementGrid({ unlocked, locked, completionRate, onNavigateTo
           {t('zenskill.profile.achievements', '成就')} ({unlocked.length}/{unlocked.length + locked.length})
         </span>
         {completionRate > 0 && (
-          <span className={ZS.micro + ' text-muted-foreground/60 ml-auto'}>
+          <span className={ZS.micro + ' text-faint-foreground ml-auto'}>
             {Math.round(completionRate * 100)}%
           </span>
         )}

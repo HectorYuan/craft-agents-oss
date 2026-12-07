@@ -352,7 +352,7 @@ export function ZenSkillDataPanel({ workspaceId, sourceSlug, onGtdItemClick }: Z
                     )}
                     <span className="text-badge text-muted-foreground shrink-0">{item.skill_id}</span>
                     {item.date && (
-                      <span className="text-badge text-muted-foreground/60 shrink-0 ml-auto">{item.date}</span>
+                      <span className="text-badge text-faint-foreground shrink-0 ml-auto">{item.date}</span>
                     )}
                   </div>
                 </div>
@@ -427,7 +427,7 @@ export function ZenSkillDataPanel({ workspaceId, sourceSlug, onGtdItemClick }: Z
                     >
                       <ChevronRight className={`h-3 w-3 text-muted-foreground transition-transform ${expanded ? 'rotate-90' : ''}`} />
                       <span className="font-medium truncate">{cat.name}</span>
-                      <span className="text-badge text-muted-foreground/60 ml-auto shrink-0">{cat.count}</span>
+                      <span className="text-badge text-faint-foreground ml-auto shrink-0">{cat.count}</span>
                     </button>
                     {expanded && (
                       <div className="pl-5 space-y-0.5">
@@ -441,7 +441,7 @@ export function ZenSkillDataPanel({ workspaceId, sourceSlug, onGtdItemClick }: Z
                             <span className="truncate block">{s.name}</span>
                             <div className="flex items-center gap-1.5">
                               {s.usage_count > 0 && (
-                                <span className="text-micro text-muted-foreground/60">{s.usage_count}次</span>
+                                <span className="text-micro text-faint-foreground">{s.usage_count}次</span>
                               )}
                               <span className="text-micro text-muted-foreground/40 truncate flex-1">{s.description}</span>
                             </div>
