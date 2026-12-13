@@ -19,6 +19,7 @@ import { InsightsPanel } from '../panels/InsightsPanel'
 import { ErrorBoundary } from '../panels/ErrorBoundary'
 import { ZS } from '../panels/tokens'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
+import { PageHeader } from '../ui/PageHeader'
 import { LevelUpCeremony } from './LevelUpCeremony'
 
 interface ShareCardPayload {
@@ -32,6 +33,28 @@ interface DashboardData {
   active_skills?: number
   installed_skills?: number
   today_sessions?: number
+  /** 全部会话段数（来源 dashboard_summary.sessions_total，原义不变） */
+  sessions_total?: number
+  /** 未归档会话段数（来源 dashboard_summary.sessions_active） */
+  sessions_active?: number
+  /** 陪伴天数（来源 dashboard_summary.companion_days） */
+  companion_days?: number
+}
+
+interface MemLayerStats {
+  stats?: {
+    working?: { count?: number }
+    episodic?: { count?: number }
+    semantic?: { count?: number; total_facts?: number; triples?: number }
+  }
+}
+
+interface NextAction {
+  id?: string
+  title?: string
+  priority?: string
+  status?: string
+  due_date?: string
 }
 
 interface ReviewData {
@@ -69,6 +92,8 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
   const companion = useMcpTool<CompanionSummary>(workspaceId, ZENSKILL_SOURCE_SLUG, 'companion_summary', {})
   const review = useMcpTool<ReviewData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'daily_review', {})
   const dashboard = useMcpTool<DashboardData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'dashboard_summary', {})
+  const memLayers = useMcpTool<MemLayerStats>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', {})
+  const nextActions = useMcpTool<{ actions?: NextAction[] }>(workspaceId, ZENSKILL_SOURCE_SLUG, 'action_list', { status: 'pending', limit: 20 })
   const energy = useMcpTool<{ status?: { level?: string; pct?: number } }>(workspaceId, ZENSKILL_SOURCE_SLUG, 'energy_level', {})
 
   // 全部并行加载：MCP WS 服务端并发处理，分批门控反而拉长首屏完成时间
@@ -158,16 +183,12 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
 
   return (
     <div className="flex flex-col h-full">
-      {/* Page header */}
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Zap className="h-4 w-4 text-accent" />
-            <div>
-              <div className={ZS.title}>{t('zenskill.overview.title', 'Overview')}</div>
-              <div className={ZS.subtitle}>{t('zenskill.overview.subtitle', 'Your daily overview')}</div>
-            </div>
-          </div>
+      {/* Page header（对齐 v4.3：42px 标题条 + 30px 副标题条，尺寸统一由基元管） */}
+      <PageHeader
+        icon={Zap}
+        title={t('zenskill.overview.title', '今日')}
+        subtitle={t('zenskill.overview.subtitle', '今天有什么在等你，态势与执行一屏看完')}
+        actions={
           <div className="flex items-center gap-3">
             {isLoading && !anyData && (
               <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden">
@@ -200,8 +221,73 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
               buildPrompt={buildBridgePrompt}
             />
           </div>
-        </div>
-      </div>
+        }
+      />
+
+      {/* 态势带（v4.3 C8：长期姿态 + 下一步 3 件；读数全部来自工具，缺值显「—」） */}
+      {(() => {
+        const dash = extractMcpJson(dashboard.data) as DashboardData | null
+        const mem = extractMcpJson(memLayers.data) as MemLayerStats | null
+        const act = extractMcpJson(nextActions.data) as { actions?: NextAction[] } | null
+        const growthData = extractMcpJson(growth.data) as GrowthData | null
+        const coreLevel = (growthData?.skills ?? []).find((s) => s.skill_id === 'zenskill-core')?.level ?? ''
+        const semantic = (mem?.stats?.semantic?.count as number | undefined)
+          ?? (mem?.stats?.semantic?.total_facts as number | undefined)
+          ?? (mem?.stats?.semantic?.triples as number | undefined)
+          ?? 0
+        const memTotal = (mem?.stats?.working?.count ?? 0) + (mem?.stats?.episodic?.count ?? 0) + (typeof semantic === 'number' ? semantic : 0)
+        const chips: Array<{ k: string; v: string; accent?: boolean }> = [
+          { k: '陪伴', v: dash?.companion_days != null ? `${dash.companion_days} 天` : '—' },
+          { k: '会话', v: dash?.sessions_active != null ? `${dash.sessions_active} 段（未归档）` : '—' },
+          { k: '技能', v: dash?.installed_skills != null ? `${dash.installed_skills}` : '—' },
+          { k: '记忆', v: mem ? `${memTotal}` : '—' },
+          { k: '境界', v: coreLevel || '—', accent: !!coreLevel },
+        ]
+        const top3 = (act?.actions ?? [])
+          .slice()
+          .sort((a, b) => String(a.priority ?? 'P9').localeCompare(String(b.priority ?? 'P9')))
+          .slice(0, 3)
+        return (
+          <div className="shrink-0 border-b border-border/30 px-5 py-2.5">
+            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+              {chips.map((c) => (
+                <span
+                  key={c.k}
+                  className={
+                    'inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[11px] ' +
+                    (c.accent ? 'bg-accent/10 text-accent' : 'bg-muted text-muted-foreground')
+                  }
+                >
+                  <span className="opacity-70">{c.k}</span>
+                  <span className="font-medium">{c.v}</span>
+                </span>
+              ))}
+              <span className="ml-1 text-[10.5px] text-muted-foreground/60">
+                读数来自 dashboard_summary / memory_layers_stats / growth_dashboard
+              </span>
+            </div>
+            <div className="mb-1 flex items-center justify-between">
+              <div className="text-[11px] font-medium text-foreground">下一步 · {top3.length} 件</div>
+              <div className="text-[10.5px] text-muted-foreground/60">在处理请去「行动」页</div>
+            </div>
+            {top3.length ? (
+              <div className="space-y-0.5">
+                {top3.map((a) => (
+                  <div key={a.id ?? a.title} className="flex items-center gap-2 text-[11.5px]">
+                    <span className="w-8 shrink-0 rounded bg-muted px-1 text-center text-[10.5px] text-muted-foreground">
+                      {a.priority || 'P?'}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-foreground">{a.title}</span>
+                    <span className="shrink-0 text-[10.5px] text-muted-foreground/70">{a.due_date || ''}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="empty empty-title text-[11.5px] text-muted-foreground">没有待办 · 去「行动」捕获一件事</div>
+            )}
+          </div>
+        )
+      })()}
 
       {/* Error */}
       {hasError && !anyData && (

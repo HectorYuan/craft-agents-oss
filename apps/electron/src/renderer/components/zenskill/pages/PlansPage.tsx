@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 import { CalendarClock, AlertTriangle, Link2, Activity, ArrowUpRight } from 'lucide-react'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
+import { PageHeader } from '../ui/PageHeader'
 
 interface GoalEntry {
   goal_id?: string
@@ -160,13 +161,14 @@ export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 p-4">
+    <div className="flex h-full flex-col">
+      <PageHeader title="计划" subtitle="从「目标」长出来的里程碑，连同绑定的待办一起看。" icon={CalendarClock} />
+      <div className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col gap-4 overflow-y-auto p-4">
       {/* C1 里程碑时间轴 */}
       <section className="rounded-[14px] border border-border bg-card p-4">
         <header className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CalendarClock className="h-4 w-4 text-accent" />
-            <h1 className="text-[15px] font-semibold text-foreground">计划</h1>
+            <h2 className="text-[13px] font-semibold text-foreground">里程碑</h2>
             <span className="text-[11.5px] text-neutral">里程碑 · {rows.length} 项</span>
           </div>
           <span className="text-[11px] text-neutral">目标的新建与编辑在「画像」页</span>
@@ -315,6 +317,7 @@ export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
           </p>
         )}
       </section>
+      </div>
     </div>
   )
 }

@@ -2,8 +2,9 @@
  * RightContextPanel - 会话右栏「上下文」面板（v1）
  *
  * 交互：宽 280–480，左缘拖拽调宽并持久化；关闭按钮回到无右栏。
- * 内容：会话信息（标题/状态/模型/目录）+ 会话文件树（复用 SessionFilesSection）。
- * 未接入：记忆/图谱上下文（页内如实标注），不造读数。
+ * 内容：全局读数 + 会话信息（标题/状态/模型/目录）+ 本会话记忆 + 记忆（全局）
+ *       + 本会话相关技能 + 历史会话 + 会话文件树（复用 SessionFilesSection）。
+ * 全部读数走 MCP（memory_layers_stats / skill_graph / dashboard_summary），缺值显「—」不造数。
  */
 
 import * as React from 'react'
@@ -60,6 +61,8 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
   const currentMeta = metaMap.get(sessionId)
   const memory = useMcpTool<MemoryData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', { preview: 0, session_id: sessionId })
   const graph = useMcpTool<GraphData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'skill_graph', {})
+  // 全局读数：会话未归档段数 + 陪伴天数（dashboard_summary.sessions_active / companion_days）
+  const dash = useMcpTool<{ sessions_active?: number; companion_days?: number }>(workspaceId, ZENSKILL_SOURCE_SLUG, 'dashboard_summary', {})
   const [width, setWidth] = React.useState(() => {
     const w = storage.get<number>(storage.KEYS.rightContextWidth, DEFAULT_W)
     return w >= MIN_W && w <= MAX_W ? w : DEFAULT_W
@@ -76,6 +79,9 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
   const gr = React.useMemo(() => extractMcpJson(graph.data) as GraphData | null, [graph.data])
   const grNodes = gr?.stats?.node_count ?? gr?.count ?? gr?.skills?.length ?? 0
   const grEdges = gr?.stats?.edge_count ?? gr?.edges?.length ?? 0
+  const dashData = React.useMemo(() => extractMcpJson(dash.data) as { sessions_active?: number; companion_days?: number } | null, [dash.data])
+  const activeSessions = dashData?.sessions_active
+  const companionDays = dashData?.companion_days
   const topCats = React.useMemo(() => {
     const cnt = new Map<string, number>()
     for (const n of gr?.skills ?? []) {
@@ -164,6 +170,20 @@ export function RightContextPanel({ sessionId, workspaceId, skillSlugs, title, s
         <Row label="状态" value={status} />
         <Row label="模型" value={model} />
         <Row label="目录" value={workingDirectory} />
+      </div>
+
+      {/* 全局读数（v4.3 C8）：会话未归档段数 / 图谱节点·边 / 陪伴天数 */}
+      <div className="border-b border-border px-3 py-2">
+        <div className="mb-1 text-[11px] font-medium text-muted-foreground">全局读数</div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          <span className="text-[11px] text-foreground">会话 <b className="font-semibold">{activeSessions ?? '—'}</b>{activeSessions != null ? ' 段（未归档）' : ''}</span>
+          <span className="text-[11px] text-foreground">节点 <b className="font-semibold">{grNodes || '—'}</b></span>
+          <span className="text-[11px] text-foreground">边 <b className="font-semibold">{grEdges || '—'}</b></span>
+          <span className="text-[11px] text-foreground">陪伴 <b className="font-semibold">{companionDays ?? '—'}</b>{companionDays != null ? ' 天' : ''}</span>
+        </div>
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted-foreground">
+          来源 dashboard_summary.sessions_active / skill_graph.stats / dashboard_summary.companion_days；全量会话数另见设置页「全部会话」口径。
+        </p>
       </div>
 
       <div className="border-b border-border px-3 py-2">

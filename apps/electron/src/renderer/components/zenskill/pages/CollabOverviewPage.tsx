@@ -14,6 +14,7 @@
  *   记忆「今日新增」现有实现没有该读数 ⇒ 只报累计，并标「今日新增未接」。
  */
 import React, { useMemo } from 'react'
+import { PageHeader } from '../ui/PageHeader'
 import { useTranslation } from 'react-i18next'
 import {
   Workflow, TrendingUp, Sparkles, ArrowRight, Boxes, ChevronRight,
@@ -127,12 +128,10 @@ export const CollabOverviewPage: React.FC<Props> = ({ workspaceId }) => {
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 p-4">
-      <header>
-        <h1 className="text-[19px] font-semibold text-foreground">协同 · 总览</h1>
-        <p className="mt-1 text-[12px] text-neutral">
-          人和助手各自长到哪了，这一轮走到了第几步。读数是今日的实况，不是估算。
-        </p>
-      </header>
+      <PageHeader
+        title="协同 · 总览"
+        subtitle="人和助手各自长到哪了，这一轮走到了第几步。读数是今日的实况，不是估算。"
+      />
 
       {/* C1 本轮六步 */}
       <section className="rounded-[14px] border border-border bg-card p-4">

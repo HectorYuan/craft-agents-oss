@@ -6,6 +6,7 @@
  * 仍部分：C4「用定义开对话」——会话侧还选不到定义，先给「去会话列表」这个真实跳转。
  */
 import React, { useCallback, useMemo, useState } from 'react'
+import { PageHeader } from '../ui/PageHeader'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Network, Users, FileCode2, Send, PlugZap, Trash2, Pencil } from 'lucide-react'
@@ -136,14 +137,16 @@ export const CollabClusterPage: React.FC<Props> = ({ workspaceId }) => {
 
   return (
     <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 p-4">
-      <header>
-        <h1 className="text-[19px] font-semibold text-foreground">{t('zenskill.collabCluster.title')}</h1>
-        <p className="mt-1 text-[12px] text-neutral">
-          集群是技能与智能体之间的流转网络。图谱读数是真值；Agent 定义存在
-          <code className="mx-1 rounded bg-muted px-1 text-[11px]">{tl?.dir ?? '~/.zenskill/team/agents'}</code>
-          下，一条一文件。
-        </p>
-      </header>
+      <PageHeader
+        title={t('zenskill.collabCluster.title')}
+        subtitle={
+          <>
+            集群是技能与智能体之间的流转网络。图谱读数是真值；Agent 定义存在
+            <code className="mx-1 rounded bg-muted px-1 text-[11px]">{tl?.dir ?? '~/.zenskill/team/agents'}</code>
+            下，一条一文件。
+          </>
+        }
+      />
 
       {/* C1 KPI ×4 */}
       <section className="rounded-[14px] border border-border bg-card p-4">
