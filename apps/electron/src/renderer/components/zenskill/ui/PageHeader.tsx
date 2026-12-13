@@ -5,6 +5,9 @@
  *   `.m-h` 高 `--hdr:42px`，左右 `--px:16px`，下边界线 `--line2`；内含 `.m-t`（标题 13.5px/600）与 `.hact`（右侧动作）
  *   `.m-sub` 独立 30px 副标题条，字号 10.5px、颜色 faint，同样有下边界线
  *
+ * 字号取 `text-sm`(14px)/600，而非原型的 13.5px：`specs/design/type_code_map_v1.yaml` 把 13.5 列为
+ * 「残余预算档（只减不增，→ 13 或 14）」，字号档位以 token 表为准；0.5px 差异肉眼不可辨，结构对齐不受影响。
+ *
  * 为什么要收口：此前 16 页各写一套 —— 9 页走 `ZS.title`（14px/500）、4 页手写 `19px`（偏离权威）、
  * 3 页没有标题。尺寸只留这一处，页面不再自定字号。
  *
@@ -35,7 +38,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, className }: 
       >
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" /> : null}
         <h1
-          className="min-w-0 flex-1 truncate text-[13.5px] font-semibold leading-[1.35]"
+          className="min-w-0 flex-1 truncate text-sm font-semibold leading-[1.35]"
           title={typeof title === 'string' ? title : undefined}
         >
           {title}
