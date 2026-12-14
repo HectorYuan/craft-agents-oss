@@ -17,6 +17,7 @@ import { CalendarClock, AlertTriangle, Link2, Activity, ArrowUpRight } from 'luc
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
 import { PageHeader } from '../ui/PageHeader'
+import { EmptyState } from '../ui/EmptyState'
 
 interface GoalEntry {
   goal_id?: string
@@ -88,14 +89,6 @@ function stateOf(g: GoalEntry): MilestoneState {
   if (pct > 0 || g.current_score != (g.start_score ?? g.current_score)) return 'active'
   return 'idle'
 }
-
-/** 空态：数据为空时不留白卡片，给一句人话 + 下一步去哪 */
-const EmptyState: React.FC<{ title: string; hint: string }> = ({ title, hint }) => (
-  <div className="flex flex-col items-start gap-1 rounded-[10px] border border-dashed border-border px-3 py-4">
-    <span className="text-[12.5px] font-medium text-foreground">{title}</span>
-    <span className="text-[11.5px] text-neutral">{hint}</span>
-  </div>
-)
 
 export const PlansPage: React.FC<PlansPageProps> = ({ workspaceId }) => {
   const { t } = useTranslation()

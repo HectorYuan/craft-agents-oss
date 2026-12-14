@@ -19,6 +19,7 @@ import {
   Network, AlertTriangle, ArrowRight, BarChart3, Activity, TrendingUp,
   ShieldCheck, AlertCircle, Info, Zap, GitBranch, Target,
 } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { useMcpTool } from '@/hooks/zenskill/useMcpTool'
 import { ZS } from '../panels/tokens'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
@@ -648,23 +649,19 @@ export function ZenSkillCollaboration({ workspaceId }: ZenSkillCollaborationProp
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Network className="h-4 w-4 text-accent" />
-            <div>
-              <div className={ZS.title}>{t('zenskill.collaboration.title', 'Collaboration')}</div>
-              <div className={ZS.subtitle}>{t('zenskill.collaboration.subtitle', 'Ecosystem health & synergy')}</div>
-            </div>
-          </div>
-          {isLoading && (
+      {/* Page header（B0：走基元） */}
+      <PageHeader
+        icon={Network}
+        title={t('zenskill.collaboration.title', 'Collaboration')}
+        subtitle={t('zenskill.collaboration.subtitle', 'Ecosystem health & synergy')}
+        actions={
+          isLoading ? (
             <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden">
               <div className="h-full w-1/2 bg-accent/50 animate-pulse" />
             </div>
-          )}
-        </div>
-      </div>
+          ) : null
+        }
+      />
 
       {hasError && (
         <div className={`${ZS.errorBanner} mx-5 mt-3`}>{dashboard.error || growth.error}</div>

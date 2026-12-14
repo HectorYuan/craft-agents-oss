@@ -31,6 +31,7 @@ import React, { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Zap, Inbox, Circle, CalendarDays, FolderKanban, Sprout } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { notifyActionDone } from '../panels/gtdFeedback'
 import { PageToChatBridge } from '../PageToChatBridge'
@@ -499,33 +500,31 @@ export function GtdWorkspace({ workspaceId, initialTab }: GtdWorkspaceProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Page header */}
-      <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-border/30 shrink-0">
-        <div className="flex items-center gap-2">
-          <Zap className="h-4 w-4 text-accent" />
-          <div>
-            <div className="text-sm font-medium">{t('zenskill.gtd.title')}</div>
-            <div className="text-sm text-muted-foreground">{t('zenskill.gtd.subtitle')}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          {busy && (
-            <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden" title={t('zenskill.gtd.loading')}>
-              <div className="h-full w-1/2 bg-accent/50 animate-pulse" />
-            </div>
-          )}
-          <PageToChatBridge
-            pageName="GTD Workspace"
-            workspaceId={workspaceId}
-            contextData={{
-              actions: dueActions.data?.items,
-              inbox: inbox.data?.items,
-              calendar: calendarToday.data?.events,
-            }}
-            buildPrompt={buildBridgePrompt}
-          />
-        </div>
-      </div>
+      {/* Page header（B0：走基元，42px 标题条 + 30px 副标题条） */}
+      <PageHeader
+        icon={Zap}
+        title={t('zenskill.gtd.title')}
+        subtitle={t('zenskill.gtd.subtitle')}
+        actions={
+          <>
+            {busy && (
+              <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden" title={t('zenskill.gtd.loading')}>
+                <div className="h-full w-1/2 bg-accent/50 animate-pulse" />
+              </div>
+            )}
+            <PageToChatBridge
+              pageName="GTD Workspace"
+              workspaceId={workspaceId}
+              contextData={{
+                actions: dueActions.data?.items,
+                inbox: inbox.data?.items,
+                calendar: calendarToday.data?.events,
+              }}
+              buildPrompt={buildBridgePrompt}
+            />
+          </>
+        }
+      />
 
       {error && (
         <div className="mx-5 mt-3 text-xs text-destructive bg-destructive/5 rounded p-2">{error}</div>

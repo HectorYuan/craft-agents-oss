@@ -15,6 +15,7 @@
  */
 import React, { useMemo } from 'react'
 import { PageHeader } from '../ui/PageHeader'
+import { EmptyState } from '../ui/EmptyState'
 import { useTranslation } from 'react-i18next'
 import {
   Workflow, TrendingUp, Sparkles, ArrowRight, Boxes, ChevronRight,
@@ -57,13 +58,6 @@ const STATE_CLASS: Record<StepState, string> = {
   active: 'bg-accent/12 text-accent',
   idle: 'bg-muted text-neutral',
 }
-
-const EmptyState: React.FC<{ title: string; hint: string }> = ({ title, hint }) => (
-  <div className="flex flex-col items-start gap-1 rounded-[10px] border border-dashed border-border px-3 py-3">
-    <span className="text-[12.5px] font-medium text-foreground">{title}</span>
-    <span className="text-[11.5px] text-neutral">{hint}</span>
-  </div>
-)
 
 export const CollabOverviewPage: React.FC<Props> = ({ workspaceId }) => {
   const { t } = useTranslation()

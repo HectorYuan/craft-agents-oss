@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { MEMORY_LAYER_COLORS } from '../panels/semanticColors'
 import { toast } from 'sonner'
 import { Brain, Search, Trash2 } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { PageToChatBridge } from '../PageToChatBridge'
 import { ZENSKILL_SOURCE_SLUG, type ZenSkillPageProps } from '../zenskill-registry'
@@ -198,27 +199,28 @@ export function MemoryBrowser({ workspaceId }: ZenSkillPageProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Page header */}
-      <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-border/30 shrink-0">
-        <div className="flex items-center gap-2">
-          <Brain className="h-4 w-4 text-accent" />
-          <div className="text-sm font-medium">{t('zenskill.memory.title')}</div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground tabular-nums">{totalCount}</span>
-          {loading && (
-            <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden">
-              <div className="h-full w-1/2 bg-accent/50 animate-pulse" />
-            </div>
-          )}
-          <PageToChatBridge
-            pageName="Memory Browser"
-            workspaceId={workspaceId}
-            contextData={{ count: recent.data?.count, items: recent.data?.items }}
-            buildPrompt={buildBridgePrompt}
-          />
-        </div>
-      </div>
+      {/* Page header（B0：走基元） */}
+      <PageHeader
+        icon={Brain}
+        title={t('zenskill.memory.title')}
+        subtitle={t('zenskill.memory.subtitle', '三层记忆的写入、检索与整固')}
+        actions={
+          <>
+            <span className="text-[11px] text-muted-foreground tabular-nums">{totalCount}</span>
+            {loading && (
+              <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden">
+                <div className="h-full w-1/2 bg-accent/50 animate-pulse" />
+              </div>
+            )}
+            <PageToChatBridge
+              pageName="Memory Browser"
+              workspaceId={workspaceId}
+              contextData={{ count: recent.data?.count, items: recent.data?.items }}
+              buildPrompt={buildBridgePrompt}
+            />
+          </>
+        }
+      />
 
       {error && (
         <div className="mx-5 mt-3 text-xs text-destructive bg-destructive/5 rounded p-2">

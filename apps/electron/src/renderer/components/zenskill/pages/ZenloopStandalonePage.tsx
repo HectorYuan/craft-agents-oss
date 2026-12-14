@@ -8,6 +8,8 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { RefreshCw, Sprout, Play, Pause, Lightbulb, ClipboardList } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
+import { EmptyState } from '../ui/EmptyState'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZS } from '../panels/tokens'
 import { ErrorBoundary } from '../panels/ErrorBoundary'
@@ -155,18 +157,12 @@ export function ZenloopStandalonePage({ workspaceId }: ZenloopStandalonePageProp
     // content panel — a wide child must never extend the page box over the
     // left sidebar (TC-08b: sidebar clicks were swallowed by the page layer).
     <div className="flex flex-col h-full min-w-0 overflow-x-hidden">
-      {/* Header */}
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4 text-accent" />
-            <div>
-              <div className={ZS.title}>{t('zenskill.zenloop.title', 'ZenLoop')}</div>
-              <div className={ZS.subtitle}>{t('zenskill.zenloop.subtitle', '自动化反思循环')}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Page header（B0：走基元） */}
+      <PageHeader
+        icon={RefreshCw}
+        title={t('zenskill.zenloop.title', 'ZenLoop')}
+        subtitle={t('zenskill.zenloop.subtitle', '自动化反思循环')}
+      />
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-6 py-5">
@@ -242,8 +238,8 @@ export function ZenloopStandalonePage({ workspaceId }: ZenloopStandalonePageProp
             </div>
           )}
 
-          {/* W3.3: Insights feed */}
-          {insights.data?.items && insights.data.items.length > 0 && (
+          {/* W3.3: Insights feed —— 无洞察时给空态，不留白 */}
+          {(
             <div className={ZS.card}>
               <div className={ZS.sectionHeader}>
                 <Lightbulb className="h-3.5 w-3.5 text-muted-foreground" />
@@ -252,7 +248,7 @@ export function ZenloopStandalonePage({ workspaceId }: ZenloopStandalonePageProp
                 </span>
               </div>
               <div className="space-y-2 mt-2">
-                {insights.data.items.slice(0, 5).map((item, i) => (
+                {(insights.data?.items ?? []).slice(0, 5).map((item, i) => (
                   <div key={item.id || i} className="text-sm flex items-start gap-1.5">
                     <span className={`px-1.5 py-0.5 rounded text-xs shrink-0 ${
                       item.type === 'celebration' ? 'bg-success/15 text-success-text' :
@@ -269,6 +265,12 @@ export function ZenloopStandalonePage({ workspaceId }: ZenloopStandalonePageProp
                     </div>
                   </div>
                 ))}
+                {(!insights.data?.items || insights.data.items.length === 0) && (
+                  <EmptyState
+                    title={t('zenskill.zenloop.insights.empty', '还没有循环洞察')}
+                    hint={t('zenskill.zenloop.insights.emptyHint', '跑一次反思循环，洞察会回流到这里。')}
+                  />
+                )}
               </div>
             </div>
           )}

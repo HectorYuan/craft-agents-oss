@@ -15,6 +15,7 @@ import {
   User, Flame, Target, TrendingUp, Zap, Award, BarChart3, Activity,
   Plus, Trash2, Pencil, Check, X, ChevronDown,
 } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { RadarChart } from '../panels/RadarChart'
 import { filterScores } from '../panels/GrowthCard'
@@ -438,17 +439,13 @@ export function ZenSkillProfile({ workspaceId }: ZenSkillProfileProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Page header */}
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <User className="h-4 w-4 text-accent" />
-            <div>
-              <div className={ZS.title}>{t('zenskill.profile.title', 'Profile')}</div>
-              <div className={ZS.subtitle}>{t('zenskill.profile.subtitle', 'Your growth journey')}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+      {/* Page header（B0：走基元） */}
+      <PageHeader
+        icon={User}
+        title={t('zenskill.profile.title', 'Profile')}
+        subtitle={t('zenskill.profile.subtitle', 'Your growth journey')}
+        actions={
+          <>
             {isLoading && (
               <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden">
                 <div className="h-full w-1/2 bg-accent/50 animate-pulse" />
@@ -460,9 +457,9 @@ export function ZenSkillProfile({ workspaceId }: ZenSkillProfileProps) {
               contextData={{ growth: growth.data }}
               buildPrompt={buildBridgePrompt}
             />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {hasError && (
         <div className={`${ZS.errorBanner} mx-5 mt-3`}>{firstError}</div>

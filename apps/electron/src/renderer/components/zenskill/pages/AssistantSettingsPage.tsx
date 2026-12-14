@@ -20,6 +20,8 @@ import { toast } from 'sonner'
 import {
   Sparkles, ShieldCheck, Boxes, Brain, Store, Repeat, ChevronRight, MessageSquare, Gauge,
 } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
+import { EmptyState } from '../ui/EmptyState'
 import { navigate, routes, type Route } from '@/lib/navigate'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
@@ -59,21 +61,6 @@ const PRINCIPLE_LINES = [
   '不越界：真实数据、权限、对外承诺只提议不执行',
   '不可逆操作：先备份或先问',
 ]
-
-const EmptyState: React.FC<{ title: string; hint: string; action?: { label: string; onClick: () => void } }> = ({
-  title, hint, action,
-}) => (
-  <div className="flex flex-col items-start gap-1 rounded-[10px] border border-dashed border-border px-3 py-3">
-    <span className="text-[12.5px] font-medium text-foreground">{title}</span>
-    <span className="text-[11.5px] text-neutral">{hint}</span>
-    {action && (
-      <button type="button" onClick={action.onClick}
-              className="mt-1 rounded-md border border-border px-2 py-[3px] text-[11.5px] text-accent hover:bg-accent/10">
-        {action.label}
-      </button>
-    )}
-  </div>
-)
 
 const SectionCard: React.FC<{ title: React.ReactNode; icon: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode }> = ({
   title, icon, aside, children,
@@ -155,20 +142,21 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
   const sessionsTotal = sm2?.sessions_total ?? 0
 
   return (
-    <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 p-4">
-      {/* 页头：与高保真一致的两枚动作 */}
-      <header className="flex items-end justify-between">
-        <div>
-          <h1 className="text-[19px] font-semibold text-foreground">{t('zenskill.assistant.title')}</h1>
-          <p className="mt-1 text-[12px] text-neutral">
-            智能体的身份、边界与能力范围。这一页决定它怎么和你说话。
-          </p>
-        </div>
-        <button type="button" onClick={() => setShowSnapshot((v) => !v)}
-                className="rounded-md border border-border px-2.5 py-1 text-[12px] text-foreground hover:bg-muted">
-          {showSnapshot ? '收起设定快照' : '查看设定快照'}
-        </button>
-      </header>
+    <div className="flex flex-col h-full">
+      {/* 页头（B0）：走基元；原 19px 手写 h1 收口，动作移进 actions 槽 */}
+      <PageHeader
+        title={t('zenskill.assistant.title')}
+        subtitle="智能体的身份、边界与能力范围。这一页决定它怎么和你说话。"
+        actions={
+          <button type="button" onClick={() => setShowSnapshot((v) => !v)}
+                  className="rounded-md border border-border px-2.5 py-1 text-[12px] text-foreground hover:bg-muted">
+            {showSnapshot ? '收起设定快照' : '查看设定快照'}
+          </button>
+        }
+      />
+
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-4 p-4">
 
       {/* C1 身份卡 */}
       <section className="rounded-[14px] border border-border bg-card p-4"
@@ -294,7 +282,12 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
         <EmptyState
           title="还没有对你的类型推断"
           hint="这一项要画像推断落库才有读数；现有实现未落库，不编造四分位。可到画像页手动认定。"
-          action={{ label: '去画像页设定 →', onClick: () => go('zenskill/profile' as Route) }} />
+          action={
+            <button type="button" onClick={() => go('zenskill/profile' as Route)}
+                    className="rounded-md border border-border px-2 py-[3px] text-[11.5px] text-accent hover:bg-accent/10">
+              去画像页设定 →
+            </button>
+          } />
       </SectionCard>
 
       {/* C5 工具箱 + 关系 */}
@@ -342,6 +335,8 @@ export const AssistantSettingsPage: React.FC<Props> = ({ workspaceId }) => {
           </pre>
         </SectionCard>
       )}
+        </div>
+      </div>
     </div>
   )
 }

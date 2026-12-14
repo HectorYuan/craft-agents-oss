@@ -20,6 +20,7 @@ import { ErrorBoundary } from '../panels/ErrorBoundary'
 import { ZS } from '../panels/tokens'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
 import { PageHeader } from '../ui/PageHeader'
+import { EmptyState } from '../ui/EmptyState'
 import { LevelUpCeremony } from './LevelUpCeremony'
 
 interface ShareCardPayload {
@@ -283,7 +284,10 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
                 ))}
               </div>
             ) : (
-              <div className="empty empty-title text-[11.5px] text-muted-foreground">没有待办 · 去「行动」捕获一件事</div>
+              <EmptyState
+                title={t('zenskill.overview.nextEmpty', '没有待办 · 去「行动」捕获一件事')}
+                hint={t('zenskill.overview.nextEmptyHint', '收件箱里一句话捕获，再澄清成行动。')}
+              />
             )}
           </div>
         )

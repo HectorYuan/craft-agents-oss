@@ -17,6 +17,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAtomValue } from 'jotai'
 import { ArrowRight, Bot, CalendarCheck, CalendarPlus, Check, Circle, CircleDashed, LayoutGrid, List, Pencil, Plus, Sprout, Trash2, X } from 'lucide-react'
+import { EmptyState } from '../ui/EmptyState'
 import { sessionMetaMapAtom } from '@/atoms/sessions'
 import { navigate, routes } from '@/lib/navigate'
 import { PRIORITY_COLOR, energyChipClass, parseIsoDate, weekKey, type GtdAction } from './types'
@@ -835,12 +836,17 @@ export function ActionsPanel({
         </div>
       ) : filtered.length === 0 ? (
         isFull ? (
-          <div className="flex flex-col items-center gap-1 py-3 text-faint-foreground">
-            <CircleDashed className="h-4 w-4" />
-            <span className="text-sm italic">{t('zenskill.gtd.actions.empty', 'No pending actions')}</span>
-          </div>
+          <EmptyState
+            icon={<CircleDashed className="h-4 w-4" />}
+            title={t('zenskill.gtd.actions.empty', '没有待办')}
+            hint={t('zenskill.gtd.actions.emptyHint', '先把一件事从收件箱澄清成行动，它就会出现在这里。')}
+          />
         ) : (
-          <div className="text-xs text-muted-foreground italic pl-5">{t('zenskill.gtd.actions.empty', 'No pending actions')}</div>
+          <EmptyState
+            className="mx-3"
+            title={t('zenskill.gtd.actions.empty', '没有待办')}
+            hint={t('zenskill.gtd.actions.emptyHint', '先把一件事从收件箱澄清成行动，它就会出现在这里。')}
+          />
         )
       ) : groups ? (
         renderGrouped(groups)

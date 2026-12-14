@@ -12,6 +12,7 @@ import {
   Store, Search, Download, Loader2, Check, Server, Plus, ChevronDown,
   ShieldAlert, ShieldCheck, AlertTriangle, Trash2, Flame, Link, Upload, Package,
 } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { toast } from 'sonner'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZS } from '../panels/tokens'
@@ -465,16 +466,12 @@ export function SkillMarketPage({ workspaceId }: { workspaceId?: string; initial
 
   return (
     <div className="flex flex-col h-full">
-      {/* Page header */}
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center gap-2">
-          <Store className="h-4 w-4 text-accent" />
-          <div>
-            <div className={ZS.title}>{t('zenskill.market.title')}</div>
-            <div className={ZS.subtitle}>{t('zenskill.market.subtitle')}</div>
-          </div>
-        </div>
-      </div>
+      {/* Page header（B0：走基元） */}
+      <PageHeader
+        icon={Store}
+        title={t('zenskill.market.title')}
+        subtitle={t('zenskill.market.subtitle')}
+      />
 
       {!workspaceId ? (
         <div className={`${ZS.errorBanner} mx-5 mt-3`}>No active workspace</div>

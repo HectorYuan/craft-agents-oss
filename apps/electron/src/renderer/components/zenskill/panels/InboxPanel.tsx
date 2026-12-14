@@ -12,6 +12,7 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Inbox, ChevronRight, Archive, Wand2, Plus, Sparkles } from 'lucide-react'
+import { EmptyState } from '../ui/EmptyState'
 import type { GtdItem } from './types'
 import { AutoClassifyBadge, type SuggestType } from './AutoClassifyBadge'
 
@@ -122,7 +123,11 @@ export function InboxPanel({
         </div>
       )}
       {items.length === 0 ? (
-        <div className="text-xs text-muted-foreground italic pl-5">{t('zenskill.gtd.inbox.empty', 'No pending items')}</div>
+        <EmptyState
+          className="mx-3"
+          title={t('zenskill.gtd.inbox.empty', '收件箱是空的')}
+          hint={t('zenskill.gtd.inbox.emptyHint', '新想法先丢进来，之后澄清成行动或项目。')}
+        />
       ) : (
         <div className="space-y-1">
           {items.slice(0, maxItems).map((item) => {

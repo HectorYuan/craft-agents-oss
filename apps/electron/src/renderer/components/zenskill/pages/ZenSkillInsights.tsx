@@ -7,6 +7,7 @@
 import React, { useCallback, useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Lightbulb, Filter, AlertTriangle, Info, CheckCircle } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { useMcpTool } from '@/hooks/zenskill/useMcpTool'
 import { InsightsPanel, type Insight } from '../panels/InsightsPanel'
 import { ErrorBoundary } from '../panels/ErrorBoundary'
@@ -78,16 +79,13 @@ export function ZenSkillInsights({ workspaceId }: ZenSkillInsightsProps) {
 
   return (
     <div className="flex flex-col h-full">
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Lightbulb className="h-4 w-4 text-accent" />
-            <div>
-              <div className={ZS.title}>{t('zenskill.insights.pageTitle', 'Insights')}</div>
-              <div className={ZS.subtitle}>{t('zenskill.insights.pageSubtitle', 'All proactive insights')}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+      {/* Page header（B0：走基元） */}
+      <PageHeader
+        icon={Lightbulb}
+        title={t('zenskill.insights.pageTitle', 'Insights')}
+        subtitle={t('zenskill.insights.pageSubtitle', 'All proactive insights')}
+        actions={
+          <>
             {isLoading && (
               <div className="h-1.5 w-16 rounded bg-muted/60 overflow-hidden">
                 <div className="h-full w-1/2 bg-accent/50 animate-pulse" />
@@ -99,9 +97,9 @@ export function ZenSkillInsights({ workspaceId }: ZenSkillInsightsProps) {
               contextData={{ items: insights.data?.items }}
               buildPrompt={buildBridgePrompt}
             />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {hasError && (
         <div className={`${ZS.errorBanner} mx-5 mt-3`}>{insights.error}</div>

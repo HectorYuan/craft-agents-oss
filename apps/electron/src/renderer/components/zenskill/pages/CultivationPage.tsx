@@ -43,6 +43,7 @@ import {
   RefreshCw,
   CircleDot,
 } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { Spinner } from '@craft-agent/ui'
 import { useMcpTool, extractMcpJson } from '@/hooks/zenskill/useMcpTool'
 import { ZS } from '../panels/tokens'
@@ -435,17 +436,11 @@ export function CultivationPage({
   ].some(isNoDataSourceError)
 
   const header = (
-    <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-accent" />
-        <div>
-          <div className={ZS.title}>{t('zenskill.cultivation.title', '修炼')}</div>
-          <div className={ZS.subtitle}>
-            {t('zenskill.cultivation.subtitle', '和智能体一起，把成长变成看得见的回路')}
-          </div>
-        </div>
-      </div>
-    </div>
+    <PageHeader
+      icon={Sparkles}
+      title={t('zenskill.cultivation.title', '修炼')}
+      subtitle={t('zenskill.cultivation.subtitle', '和智能体一起，把成长变成看得见的回路')}
+    />
   )
 
   if (noDataSource) {

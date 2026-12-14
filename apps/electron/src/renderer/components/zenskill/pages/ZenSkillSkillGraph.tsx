@@ -19,6 +19,7 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Network, Search, ChevronLeft, X } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { useMcpTool } from '@/hooks/zenskill/useMcpTool'
 import { ErrorBoundary } from '../panels/ErrorBoundary'
 import { RadarChart } from '../panels/RadarChart'
@@ -660,19 +661,15 @@ export function ZenSkillSkillGraph({ workspaceId }: ZenSkillPageProps) {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <Network className="h-4 w-4 text-accent" />
-            <div>
-              <div className={ZS.title}>{t('zenskill.skillGraph.title', 'Skill Graph')}</div>
-              <div className={ZS.subtitle}>{t('zenskill.skillGraph.subtitle', 'Skill relationships & stats')}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-[320px] justify-end">
+      {/* Page header（B0：走基元；搜索框/归档开关/桥接放进 actions 槽） */}
+      <PageHeader
+        icon={Network}
+        title={t('zenskill.skillGraph.title', 'Skill Graph')}
+        subtitle={t('zenskill.skillGraph.subtitle', 'Skill relationships & stats')}
+        actions={
+          <div className="flex items-center gap-2 min-w-[160px] max-w-[320px] justify-end">
             {/* 搜索 */}
-            <div ref={searchWrapRef} className="relative flex-1 min-w-[160px]">
+            <div ref={searchWrapRef} className="relative w-[200px]">
               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <input
                 type="text"
@@ -733,8 +730,8 @@ export function ZenSkillSkillGraph({ workspaceId }: ZenSkillPageProps) {
               />
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {hasError && <div className={`${ZS.errorBanner} mx-5 mt-3`}>{growth.error}</div>}
 

@@ -105,7 +105,6 @@ export const isSeparatorItem = (item: SidebarItem): item is SeparatorItem =>
   'type' in item && item.type === 'separator'
 
 interface LeftSidebarProps {
-  isCollapsed: boolean
   links: SidebarItem[]
   /** Get props for each item (from unified sidebar navigation) */
   getItemProps?: (id: string) => {
@@ -176,7 +175,7 @@ const itemVariants: Variants = {
  * - Uses @dnd-kit with DragOverlay portaled to document.body (no clipping)
  * - Two-phase drop animation: overlay fades out, ghost fades in
  */
-export function LeftSidebar({ links, isCollapsed, getItemProps, focusedItemId, isNested }: LeftSidebarProps) {
+export function LeftSidebar({ links, getItemProps, focusedItemId, isNested }: LeftSidebarProps) {
   // For nested sidebars, wrap in motion container for stagger effect
   const NavWrapper = isNested ? motion.nav : 'nav'
   const navProps = isNested ? {
@@ -345,7 +344,6 @@ function renderExpandedContent(
   // Default: regular nested sidebar (no DnD)
   return (
     <LeftSidebar
-      isCollapsed={false}
       isNested={true}
       getItemProps={getItemProps}
       focusedItemId={focusedItemId}

@@ -7,6 +7,7 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BookOpen, Search, ArrowRight, Clock, ChevronRight, Play } from 'lucide-react'
+import { PageHeader } from '../ui/PageHeader'
 import { useMcpTool } from '@/hooks/zenskill/useMcpTool'
 import { ZS } from '../panels/tokens'
 import { ErrorBoundary } from '../panels/ErrorBoundary'
@@ -85,18 +86,12 @@ export function LearningPathPage({ workspaceId, onNavigateToChat }: LearningPath
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className={`${ZS.pagePad} border-b border-border/30 shrink-0`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-accent" />
-            <div>
-              <div className={ZS.title}>{t('zenskill.learningPath.title', 'Learning Path')}</div>
-              <div className={ZS.subtitle}>{t('zenskill.learningPath.subtitle', '生成学习路径')}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Page header（B0：走基元） */}
+      <PageHeader
+        icon={BookOpen}
+        title={t('zenskill.learningPath.title', 'Learning Path')}
+        subtitle={t('zenskill.learningPath.subtitle', '生成学习路径')}
+      />
 
       {/* Search input */}
       <div className="px-6 pt-5 shrink-0">
