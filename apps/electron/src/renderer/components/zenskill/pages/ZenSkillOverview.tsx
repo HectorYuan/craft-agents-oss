@@ -20,6 +20,7 @@ import { ErrorBoundary } from '../panels/ErrorBoundary'
 import { ZS } from '../panels/tokens'
 import { ZENSKILL_SOURCE_SLUG } from '../zenskill-registry'
 import { PageHeader } from '../ui/PageHeader'
+import { navigate, type Route } from '@/lib/navigate'
 import { EmptyState } from '../ui/EmptyState'
 import { LevelUpCeremony } from './LevelUpCeremony'
 
@@ -56,6 +57,10 @@ interface NextAction {
   priority?: string
   status?: string
   due_date?: string
+  /** 归属项目（action_list 的 project_id；无则表示未挂项目） */
+  project_id?: string
+  /** 从哪段会话捞出来的（可选字段；没有就不显示，不编造） */
+  source_session_id?: string
 }
 
 interface ReviewData {
@@ -94,7 +99,7 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
   const review = useMcpTool<ReviewData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'daily_review', {})
   const dashboard = useMcpTool<DashboardData>(workspaceId, ZENSKILL_SOURCE_SLUG, 'dashboard_summary', {})
   const memLayers = useMcpTool<MemLayerStats>(workspaceId, ZENSKILL_SOURCE_SLUG, 'memory_layers_stats', {})
-  const nextActions = useMcpTool<{ actions?: NextAction[] }>(workspaceId, ZENSKILL_SOURCE_SLUG, 'action_list', { status: 'pending', limit: 20 })
+  const nextActions = useMcpTool<{ items?: NextAction[]; actions?: NextAction[] }>(workspaceId, ZENSKILL_SOURCE_SLUG, 'action_list', { status: 'pending', limit: 20 })
   const energy = useMcpTool<{ status?: { level?: string; pct?: number } }>(workspaceId, ZENSKILL_SOURCE_SLUG, 'energy_level', {})
 
   // 全部并行加载：MCP WS 服务端并发处理，分批门控反而拉长首屏完成时间
@@ -227,24 +232,50 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
 
       {/* 态势带（v4.3 C8：长期姿态 + 下一步 3 件；读数全部来自工具，缺值显「—」） */}
       {(() => {
-        const dash = extractMcpJson(dashboard.data) as DashboardData | null
-        const mem = extractMcpJson(memLayers.data) as MemLayerStats | null
-        const act = extractMcpJson(nextActions.data) as { actions?: NextAction[] } | null
-        const growthData = extractMcpJson(growth.data) as GrowthData | null
+        // useMcpTool 已经把 MCP 返回的 content[0].text 解析成对象再 setData（见
+        // hooks/zenskill/useMcpTool.ts 的 setData(parsed)），这里不能再 extract 一次，
+        // 否则 payload 没有 success 字段 ⇒ 全部判空 ⇒ 五个 chip 恒显「—」（真机实测到的 bug）。
+        const asJson = <T,>(v: unknown): T | null =>
+          v && typeof v === 'object' && 'success' in (v as Record<string, unknown>)
+            ? (extractMcpJson(v) as T | null)
+            : ((v as T | null) ?? null)
+        const dash = asJson<DashboardData>(dashboard.data)
+        const mem = asJson<MemLayerStats>(memLayers.data)
+        const act = asJson<{ items?: NextAction[]; actions?: NextAction[] }>(nextActions.data)
+        const growthData = asJson<GrowthData>(growth.data)
         const coreLevel = (growthData?.skills ?? []).find((s) => s.skill_id === 'zenskill-core')?.level ?? ''
         const semantic = (mem?.stats?.semantic?.count as number | undefined)
           ?? (mem?.stats?.semantic?.total_facts as number | undefined)
           ?? (mem?.stats?.semantic?.triples as number | undefined)
           ?? 0
         const memTotal = (mem?.stats?.working?.count ?? 0) + (mem?.stats?.episodic?.count ?? 0) + (typeof semantic === 'number' ? semantic : 0)
-        const chips: Array<{ k: string; v: string; accent?: boolean }> = [
-          { k: '陪伴', v: dash?.companion_days != null ? `${dash.companion_days} 天` : '—' },
-          { k: '会话', v: dash?.sessions_active != null ? `${dash.sessions_active} 段（未归档）` : '—' },
+        // 缺源就显「—」并在 title 里写明缺哪个字段，绝不用别的数字顶替。
+        // 会话：引擎当前版本还没有 sessions_active/sessions_total，
+        //       有则显示未归档段数，没有就如实退到 dashboard_summary.today_sessions（并标注「今日」）。
+        const chips: Array<{ k: string; v: string; accent?: boolean; hint?: string }> = [
+          {
+            k: '陪伴',
+            v: dash?.companion_days != null ? `${dash.companion_days} 天` : '—',
+            hint: dash?.companion_days != null ? undefined : '引擎未返回 companion_days（dashboard_summary 字段待发版）',
+          },
+          {
+            k: '会话',
+            v:
+              dash?.sessions_active != null
+                ? `${dash.sessions_active} 段（未归档）`
+                : dash?.today_sessions != null
+                  ? `${dash.today_sessions} 段（今日）`
+                  : '—',
+            hint:
+              dash?.sessions_active != null
+                ? undefined
+                : '当前引擎只返回 today_sessions（今日段数）；未归档总数为 dashboard_summary.sessions_active，待发版',
+          },
           { k: '技能', v: dash?.installed_skills != null ? `${dash.installed_skills}` : '—' },
           { k: '记忆', v: mem ? `${memTotal}` : '—' },
           { k: '境界', v: coreLevel || '—', accent: !!coreLevel },
         ]
-        const top3 = (act?.actions ?? [])
+        const top3 = (act?.items ?? act?.actions ?? [])
           .slice()
           .sort((a, b) => String(a.priority ?? 'P9').localeCompare(String(b.priority ?? 'P9')))
           .slice(0, 3)
@@ -254,6 +285,7 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
               {chips.map((c) => (
                 <span
                   key={c.k}
+                  title={c.hint}
                   className={
                     'inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[11px] ' +
                     (c.accent ? 'bg-accent/10 text-accent' : 'bg-muted text-muted-foreground')
@@ -269,7 +301,14 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
             </div>
             <div className="mb-1 flex items-center justify-between">
               <div className="text-[11px] font-medium text-foreground">下一步 · {top3.length} 件</div>
-              <div className="text-[10.5px] text-muted-foreground/60">在处理请去「行动」页</div>
+              <button
+                type="button"
+                onClick={() => navigate('zenskill/gtd?tab=actions' as Route)}
+                className="text-[10.5px] text-muted-foreground/70 hover:text-accent"
+                title="去「行动」页看全部待办"
+              >
+                去行动页 →
+              </button>
             </div>
             {top3.length ? (
               <div className="space-y-0.5">
@@ -279,6 +318,16 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
                       {a.priority || 'P?'}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-foreground">{a.title}</span>
+                    {a.project_id ? (
+                      <span className="shrink-0 rounded bg-muted/70 px-1 text-[10px] text-muted-foreground" title={`项目 ${a.project_id}`}>
+                        {String(a.project_id).slice(0, 8)}
+                      </span>
+                    ) : null}
+                    {a.source_session_id ? (
+                      <span className="shrink-0 rounded bg-accent/10 px-1 text-[10px] text-accent" title={`来自会话 ${a.source_session_id}`}>
+                        会话
+                      </span>
+                    ) : null}
                     <span className="shrink-0 text-[10.5px] text-muted-foreground/70">{a.due_date || ''}</span>
                   </div>
                 ))}

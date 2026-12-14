@@ -22,6 +22,7 @@ import { routes } from '@/lib/navigate'
 import { Spinner } from '@craft-agent/ui'
 import type { DetailsPageMeta } from '@/lib/navigation-registry'
 import type { NetworkProxySettings } from '../../../shared/types'
+import { ZS_DESIGN } from '@/components/zenskill/designVersionStamp'
 
 import {
   SettingsSection,
@@ -206,6 +207,32 @@ export default function AppSettingsPage() {
         <ScrollArea className="h-full">
           <div className="px-5 py-7 max-w-3xl mx-auto">
             <div className="space-y-8">
+              {/* 设计版本条（v4.3 件 C5 的「版本条」部分）
+                  ★ 三个数**全部来自生成常量**（`zs/designVersionStamp.ts`，由
+                  `scripts/gen_design_version_stamp.py` 从页面契约 JSON 生成）⇒ 不手抄，
+                  契约一改、--write 一跑，这里跟着变。
+                  ★ 「抽屉入口」（能力矩阵 / 版本审计 V1–V10）按既定决策**不进产品**，
+                  只留只读版本条，避免把设计审计搬进用户界面。 */}
+              <SettingsSection title="设计版本（ZenSkill）">
+                <SettingsCard>
+                  <SettingsRow label="界面权威">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="rounded-full bg-accent/12 px-2 py-[2px] text-accent">
+                        {ZS_DESIGN.version}
+                      </span>
+                      <span className="text-muted-foreground">
+                        冻结于 {ZS_DESIGN.frozenOn} · {ZS_DESIGN.pages} 页 {ZS_DESIGN.components} 件
+                      </span>
+                    </div>
+                  </SettingsRow>
+                  <SettingsRow label="口径">
+                    <span className="text-sm text-muted-foreground">
+                      页面与件以该版设计为基准；此处只读，不提供改动入口。
+                    </span>
+                  </SettingsRow>
+                </SettingsCard>
+              </SettingsSection>
+
               {/* Notifications */}
               <SettingsSection title={t("settings.notifications.title")}>
                 <SettingsCard>
