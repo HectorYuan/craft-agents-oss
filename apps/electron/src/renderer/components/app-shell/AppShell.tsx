@@ -1441,6 +1441,37 @@ function AppShellContent({
     return workspaceSessionMetas.filter(s => !s.isArchived)
   }, [workspaceSessionMetas])
 
+  // 项目树会话：按 projectId 把会话归到各项目，projectId 为空的进「未分组」（侧栏项目树数据源）
+  const sidebarProjectTree = useMemo(() => {
+    const buckets = new Map<string, SessionMeta[]>()
+    const unassigned: SessionMeta[] = []
+    for (const s of activeSessionMetas) {
+      const pid = (s as { projectId?: string }).projectId
+      if (pid) {
+        const arr = buckets.get(pid) ?? []
+        arr.push(s)
+        buckets.set(pid, arr)
+      } else {
+        unassigned.push(s)
+      }
+    }
+    const byRecent = (a: SessionMeta, b: SessionMeta) => (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0)
+    const pick = (s: SessionMeta) => ({
+      id: s.id,
+      title: s.name || s.preview || '—',
+      updatedAt: s.lastMessageAt,
+    })
+    return {
+      projects: projects.map(p => ({
+        id: p.config.id,
+        name: p.config.name,
+        color: p.config.color,
+        sessions: (buckets.get(p.config.id) ?? []).sort(byRecent).map(pick),
+      })),
+      unassigned: unassigned.sort(byRecent).map(pick),
+    }
+  }, [projects, activeSessionMetas])
+
   const refreshWorkspaceUnreadMap = useCallback(async () => {
     try {
       const summary = await window.electronAPI.getUnreadSummary()
@@ -2055,6 +2086,15 @@ function AppShellContent({
     // Focus the chat input after navigation completes
     setTimeout(() => focusZone('chat', { intent: 'programmatic' }), 50)
   }, [activeWorkspace, focusZone, resolveInheritedNewSessionParams])
+
+  // 在指定项目内新建会话（侧栏项目树「在此项目新建会话」）
+  const handleNewSessionInProject = useCallback((projectId: string) => {
+    if (!activeWorkspace) return
+    setSearchActive(false)
+    setSearchQuery('')
+    navigate(routes.action.newSession({ project: projectId }))
+    setTimeout(() => focusZone('chat', { intent: 'programmatic' }), 50)
+  }, [activeWorkspace, focusZone])
 
   // Create a brand new dedicated browser window and focus it.
   // Intentionally unbound: this action should always create a NEW window.
@@ -2766,7 +2806,16 @@ function AppShellContent({
                       variant: "ghost" as const,
                       onClick: handleWhatsNewClick,
                     },
-                  ], { isExpanded, toggleExpanded, t })}
+                  ], {
+                    isExpanded,
+                    toggleExpanded,
+                    t,
+                    projects: sidebarProjectTree.projects,
+                    unassignedSessions: sidebarProjectTree.unassigned,
+                    activeSessionId: session.selected,
+                    onOpenSession: navigateToSession,
+                    onNewSessionInProject: handleNewSessionInProject,
+                  })}
                 />
                 {/* Agent Tree: Hierarchical list of agents */}
                 {/* Agents section removed */}

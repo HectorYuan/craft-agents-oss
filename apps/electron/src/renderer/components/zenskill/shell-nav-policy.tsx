@@ -23,7 +23,7 @@
  *   2. 零路由改动 —— 每个条目的 `onClick` / `id` / 高亮 `variant` 原样透传；
  *   3. 幂等 —— 对输出再跑一次结果不变（「其他」已存在时直接返回）。
  */
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Inbox, MoreHorizontal, Plus } from 'lucide-react'
 import type { LinkItem, SidebarItem } from '@/components/app-shell/LeftSidebar'
 
 /** 首次使用（或尚未保存折叠偏好）时默认折叠的侧栏分组 id。 */
@@ -35,10 +35,55 @@ const SHELL_NAV_MIGRATION_MARK = 'zenskill-shell-nav-v42-collapsed-migrated'
 /** 「其他」组 id（原生低频入口 + 未归位的 ZenSkill 子页）。 */
 export const SHELL_OTHER_ID = 'nav:zenskill:other'
 
+/** 侧栏项目树里挂的会话摘要（按 lastMessageAt 倒序传入）。 */
+export interface ShellSessionRef {
+  id: string
+  title: string
+  updatedAt?: number
+  color?: string
+}
+
+/** 项目 + 它的会话（P0 会话归属打通：侧栏项目树直接挂会话）。 */
+export interface ShellProjectRef {
+  id: string
+  name: string
+  color?: string
+  sessions: ShellSessionRef[]
+}
+
 export interface ShellNavPolicyEnv {
   isExpanded: (id: string) => boolean
   toggleExpanded: (id: string) => void
   t: (key: string) => string
+  /** 按项目分好组的会话（缺省时项目行保持原样） */
+  projects?: ShellProjectRef[]
+  /** 未归项目的会话（projectId 为空） */
+  unassignedSessions?: ShellSessionRef[]
+  activeSessionId?: string | null
+  onOpenSession?: (sessionId: string) => void
+  onNewSessionInProject?: (projectId: string) => void
+}
+
+const PROJECT_ITEM_PREFIX = 'nav:projects:'
+const MAX_SESSIONS_PER_PROJECT = 5
+const UNGROUPED_ID = 'nav:zenskill:ungrouped'
+
+/** 紧凑相对时间（Sidebar 会话行右侧尾巴）：刚刚 / Nm / Nh / Nd / M/D。 */
+/** 侧栏会话标题单行化：超长截断，避免嵌套行换行撑高（原型会话行一行一条）。 */
+function clipTitle(title: string, max = 12): string {
+  const oneLine = title.replace(/\s+/g, ' ').trim()
+  return oneLine.length > max ? `${oneLine.slice(0, max - 1)}…` : oneLine
+}
+
+function formatRelative(ts?: number): string | undefined {
+  if (!ts) return undefined
+  const diff = Date.now() - ts
+  if (diff < 60_000) return 'now'
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m`
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h`
+  if (diff < 7 * 86_400_000) return `${Math.floor(diff / 86_400_000)}d`
+  const d = new Date(ts)
+  return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
 const isLink = (item: SidebarItem): item is LinkItem =>
@@ -143,6 +188,91 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
     ...projects,
     items: cleanProjectItems.length > 0 ? cleanProjectItems : undefined,
     expandable: cleanProjectItems.length > 0,
+  }
+
+  // ── P0 会话 ↔ 项目打通：项目行下挂会话（v4.2 原型项目树）─────────
+  const projectInfo = new Map((env.projects ?? []).map((p) => [p.id, p]))
+  const sessionItem = (s: ShellSessionRef, fallbackColor?: string): LinkItem => ({
+    id: `nav:session:${s.id}`,
+    title: clipTitle(s.title),
+    icon: (
+      <span
+        className="block h-1.5 w-1.5 rounded-full shrink-0"
+        style={{ background: s.color ?? fallbackColor ?? 'var(--zs-faint)' }}
+      />
+    ),
+    variant: env.activeSessionId === s.id ? 'default' : 'ghost',
+    onClick: env.onOpenSession ? () => env.onOpenSession?.(s.id) : undefined,
+    label: formatRelative(s.updatedAt),
+  })
+
+  const attachProjectSessions = (item: LinkItem): LinkItem => {
+    if (!item.id.startsWith(PROJECT_ITEM_PREFIX)) return item
+    const pid = item.id.slice(PROJECT_ITEM_PREFIX.length)
+    const info = projectInfo.get(pid)
+    if (!info || !item.onClick) return item
+    const shown = info.sessions.slice(0, MAX_SESSIONS_PER_PROJECT)
+    const rest = info.sessions.length - shown.length
+    const kids: SidebarItem[] = []
+    if (env.onNewSessionInProject) {
+      kids.push({
+        id: `${item.id}:new`,
+        title: env.t('zenskill.shell.newInProject'),
+        icon: Plus,
+        variant: 'ghost',
+        onClick: () => env.onNewSessionInProject?.(pid),
+      })
+    }
+    if (shown.length === 0) {
+      kids.push({
+        id: `${item.id}:empty`,
+        title: env.t('zenskill.shell.noSessions'),
+        icon: <span className="block h-1.5 w-1.5 rounded-full shrink-0 bg-foreground/20" />,
+        variant: 'ghost',
+      })
+    } else {
+      kids.push(...shown.map((s) => sessionItem(s, info.color)))
+    }
+    if (rest > 0) {
+      kids.push({
+        id: `${item.id}:more`,
+        title: env.t('zenskill.shell.moreSessions').replace('{{n}}', String(rest)),
+        icon: MoreHorizontal,
+        variant: 'ghost',
+        onClick: item.onClick,
+      })
+    }
+    return {
+      ...item,
+      expandable: true,
+      expanded: env.isExpanded(item.id),
+      onToggle: () => env.toggleExpanded(item.id),
+      items: kids,
+    }
+  }
+
+  const projectItemsWithSessions: SidebarItem[] = cleanProjectItems.map((it) =>
+    isLink(it) ? attachProjectSessions(it) : it,
+  )
+
+  // 未分组桶：projectId 为空的会话（保证每条会话在树里都有归属可见）
+  const unassigned = env.unassignedSessions ?? []
+  if (unassigned.length > 0) {
+    projectItemsWithSessions.push({
+      id: UNGROUPED_ID,
+      title: env.t('zenskill.shell.ungrouped'),
+      label: String(unassigned.length),
+      icon: Inbox,
+      variant: 'ghost',
+      expandable: true,
+      expanded: env.isExpanded(UNGROUPED_ID),
+      onToggle: () => env.toggleExpanded(UNGROUPED_ID),
+      items: unassigned.map((s) => sessionItem(s)),
+    })
+  }
+  if (cleanProjects) {
+    cleanProjects.items = projectItemsWithSessions.length > 0 ? projectItemsWithSessions : undefined
+    cleanProjects.expandable = projectItemsWithSessions.length > 0
   }
 
   // 技能按 v4.2 侧栏为叶子项（子页走页内 tab，后续 S2 归位）

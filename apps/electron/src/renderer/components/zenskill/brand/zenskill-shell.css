@@ -41,6 +41,9 @@
   border-radius: 6px;
   color: var(--zs-ink);
   margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 [data-zs-shell="sidebar"] nav[role="navigation"] button svg {
