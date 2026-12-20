@@ -25,6 +25,7 @@
  */
 import type * as React from 'react'
 import { ChevronRight, Inbox, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
+import { ProjectRowMenu, SessionRowMenu } from './shell-row-menus'
 import type { LinkItem, SidebarItem } from '@/components/app-shell/LeftSidebar'
 
 /** 首次使用（或尚未保存折叠偏好）时默认折叠的侧栏分组 id。 */
@@ -43,6 +44,7 @@ export interface ShellSessionRef {
   updatedAt?: number
   color?: string
   workingDirectory?: string
+  isArchived?: boolean
 }
 
 /** 项目 + 它的会话（P0 会话归属打通：侧栏项目树直接挂会话）。 */
@@ -102,6 +104,14 @@ export interface ShellNavPolicyEnv {
   onMoveSession?: (sessionId: string, projectId: string | null) => void
   /** 点击「自动对齐项目」：应用 suggestions */
   onAutoAlign?: (moves: ProjectAssignment[]) => void
+  /** 右键菜单：会话动作（复用 AppShell 现有会话操作回调） */
+  onRenameRequest?: (kind: 'session' | 'project', id: string, initial: string) => void
+  onMarkSessionUnread?: (sessionId: string) => void
+  onArchiveSession?: (sessionId: string) => void
+  onUnarchiveSession?: (sessionId: string) => void
+  onDeleteSession?: (sessionId: string) => void
+  /** 右键菜单：项目动作 */
+  onDeleteProject?: (projectId: string) => void
 }
 
 const PROJECT_ITEM_PREFIX = 'nav:projects:'
@@ -256,7 +266,7 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
     }
   }
 
-  const sessionItem = (s: ShellSessionRef, fallbackColor?: string): LinkItem => ({
+  const sessionItem = (s: ShellSessionRef, fallbackColor?: string, projectId?: string | null): LinkItem => ({
     id: `nav:session:${s.id}`,
     title: clipTitle(s.title),
     icon: (
@@ -268,6 +278,25 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
     variant: env.activeSessionId === s.id ? 'default' : 'ghost',
     onClick: env.onOpenSession ? () => env.onOpenSession?.(s.id) : undefined,
     label: formatRelative(s.updatedAt),
+    ...((env.onRenameRequest || env.onDeleteSession) && env.onOpenSession
+      ? {
+          contextMenuNode: (
+            <SessionRowMenu
+              title={s.title}
+              projectId={projectId ?? null}
+              projects={(env.projects ?? []).map((p) => ({ id: p.id, name: p.name }))}
+              isArchived={s.isArchived}
+              onOpen={() => env.onOpenSession?.(s.id)}
+              onMove={(pid) => env.onMoveSession?.(s.id, pid)}
+              onRenameRequest={(title) => env.onRenameRequest?.('session', s.id, title)}
+              onMarkUnread={env.onMarkSessionUnread ? () => env.onMarkSessionUnread?.(s.id) : undefined}
+              onArchive={env.onArchiveSession ? () => env.onArchiveSession?.(s.id) : undefined}
+              onUnarchive={env.onUnarchiveSession ? () => env.onUnarchiveSession?.(s.id) : undefined}
+              onDelete={env.onDeleteSession ? () => env.onDeleteSession?.(s.id) : undefined}
+            />
+          ),
+        }
+      : {}),
     ...(env.onMoveSession
       ? {
           attrs: { 'data-zs-session-id': s.id },
@@ -306,7 +335,7 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
         variant: 'ghost',
       })
     } else {
-      kids.push(...shown.map((s) => sessionItem(s, info.color)))
+      kids.push(...shown.map((s) => sessionItem(s, info.color, pid)))
     }
     if (rest > 0) {
       kids.push({
@@ -321,6 +350,19 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
       ...item,
       ...dropTarget(pid),
       attrs: { ...(item.attrs ?? {}), 'data-zs-project-id': pid },
+      ...(env.onRenameRequest || env.onDeleteProject
+        ? {
+            contextMenuNode: (
+              <ProjectRowMenu
+                name={info.name}
+                onNewSession={() => env.onNewSessionInProject?.(pid)}
+                onOpen={() => item.onClick?.()}
+                onRenameRequest={() => env.onRenameRequest?.('project', pid, info.name)}
+                onDelete={() => env.onDeleteProject?.(pid)}
+              />
+            ),
+          }
+        : {}),
       expandable: true,
       expanded: env.isExpanded(item.id),
       onToggle: () => env.toggleExpanded(item.id),

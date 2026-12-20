@@ -88,6 +88,8 @@ export interface LinkItem {
   dataTutorial?: string // data-tutorial attribute for tutorial targeting
   // Context menu configuration (optional - if provided, right-click shows context menu)
   contextMenu?: SidebarContextMenuConfig
+  /** 自定义右键菜单内容（由调用方提供，渲染在 ContextMenuProvider 内） */
+  contextMenuNode?: React.ReactNode
   // Drag-and-drop: flat list reorder (e.g., statuses)
   sortable?: SortableConfig
   // Optional element rendered after the title (e.g., label type icon), revealed on hover
@@ -276,6 +278,15 @@ export function LeftSidebar({ links, getItemProps, focusedItemId, isNested }: Le
                         onDeleteView={link.contextMenu.onDeleteView}
                       />
                     </ContextMenuProvider>
+                  </StyledContextMenuContent>
+                </ContextMenu>
+              ) : link.contextMenuNode ? (
+                <ContextMenu modal={true}>
+                  <ContextMenuTrigger asChild>
+                    {buttonElement}
+                  </ContextMenuTrigger>
+                  <StyledContextMenuContent>
+                    <ContextMenuProvider>{link.contextMenuNode}</ContextMenuProvider>
                   </StyledContextMenuContent>
                 </ContextMenu>
               ) : (

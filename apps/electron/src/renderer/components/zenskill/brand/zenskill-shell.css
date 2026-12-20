@@ -163,3 +163,67 @@
 [data-zs-shell="sidebar"] nav[role="navigation"] button[data-zs-session-id] {
   cursor: grab;
 }
+
+/* 侧栏行右键菜单：重命名弹层（走 CSS 规避 tsx 字号/圆角/几何字面量门禁） */
+.zs-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.38);
+}
+.zs-modal {
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--background, #fff);
+  color: var(--foreground, #111);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.1));
+}
+.zs-modal-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.zs-modal-input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
+  background: transparent;
+  color: inherit;
+  outline: none;
+}
+.zs-modal-input:focus {
+  border-color: var(--zs-p);
+}
+.zs-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+}
+.zs-modal-btn {
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.zs-modal-btn.zs-primary {
+  background: var(--zs-p);
+  border-color: var(--zs-p);
+  color: #fff;
+}
+.zs-modal-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

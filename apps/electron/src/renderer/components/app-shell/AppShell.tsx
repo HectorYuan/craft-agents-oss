@@ -141,6 +141,7 @@ import { PanelHeader } from "./PanelHeader"
 import { FabNewChat } from "./FabNewChat"
 import { SendToWorkspaceDialog } from "./SendToWorkspaceDialog"
 import { CreateProjectDialog } from "../projects/CreateProjectDialog"
+import { RowRenameDialog } from "@/components/zenskill/shell-row-menus"
 import { MessagingDialogHost } from "@/components/messaging/MessagingDialogHost"
 import { EditPopover, getEditConfig, type EditContextKey } from "@/components/ui/EditPopover"
 import SettingsNavigator from "@/pages/settings/SettingsNavigator"
@@ -944,7 +945,7 @@ function AppShellContent({
     getAutomationHistory, handleReplayAutomation,
   } = useAutomations(activeWorkspaceId)
 
-  const { projects } = useProjects(activeWorkspaceId)
+  const { projects, refresh: refreshProjects } = useProjects(activeWorkspaceId)
   const { pages } = usePages(activeWorkspaceId)
   const projectMenuOptions = useMemo(
     () => projects.map(p => ({ id: p.config.id, slug: p.config.slug, name: p.config.name, color: p.config.color })),
@@ -1461,6 +1462,7 @@ function AppShellContent({
       title: s.name || s.preview || '—',
       updatedAt: s.lastMessageAt,
       workingDirectory: s.workingDirectory,
+      isArchived: s.isArchived,
     })
     return {
       projects: projects.map(p => ({
@@ -2104,6 +2106,35 @@ function AppShellContent({
       await handleSessionProjectChange(m.sessionId, m.projectId)
     }
   }, [handleSessionProjectChange])
+
+  // 侧栏项目行右键：重命名 / 删除（与 ProjectsListPanel / ProjectInfoPage 同一 API 与确认口径）
+  const handleRenameProject = useCallback(async (projectId: string, name: string) => {
+    if (!activeWorkspaceId) return
+    const proj = projects.find(p => p.config.id === projectId)
+    if (!proj) return
+    try {
+      await window.electronAPI.updateProject(activeWorkspaceId, proj.config.slug, { name })
+      await refreshProjects()
+    } catch (err) {
+      console.error('[AppShell] Failed to rename project:', err)
+    }
+  }, [activeWorkspaceId, projects, refreshProjects])
+
+  // 侧栏行右键「重命名」弹层状态（挂在 AppShell 根，避免右键菜单关闭时随内容卸载）
+  const [rowRename, setRowRename] = useState<{ kind: 'session' | 'project'; id: string; initial: string } | null>(null)
+
+  const handleDeleteProject = useCallback(async (projectId: string) => {
+    if (!activeWorkspaceId) return
+    const proj = projects.find(p => p.config.id === projectId)
+    if (!proj) return
+    if (!window.confirm(t('projectInfo.deleteConfirm', { name: proj.config.name }))) return
+    try {
+      await window.electronAPI.deleteProject(activeWorkspaceId, proj.config.slug)
+      await refreshProjects()
+    } catch (err) {
+      console.error('[AppShell] Failed to delete project:', err)
+    }
+  }, [activeWorkspaceId, projects, refreshProjects, t])
 
   // Create a brand new dedicated browser window and focus it.
   // Intentionally unbound: this action should always create a NEW window.
@@ -2826,6 +2857,12 @@ function AppShellContent({
                     onNewSessionInProject: handleNewSessionInProject,
                     onMoveSession: handleSessionProjectChange,
                     onAutoAlign: handleAutoAlignSessions,
+                    onRenameRequest: (kind, id, initial) => setRowRename({ kind, id, initial }),
+                    onMarkSessionUnread,
+                    onArchiveSession,
+                    onUnarchiveSession,
+                    onDeleteSession,
+                    onDeleteProject: handleDeleteProject,
                   })}
                 />
                 {/* Agent Tree: Hierarchical list of agents */}
@@ -4049,6 +4086,20 @@ function AppShellContent({
         onCancel={() => setCreateProjectDialogOpen(false)}
         onSubmit={handleCreateProjectSubmit}
       />
+
+      {rowRename && (
+        <RowRenameDialog
+          title={rowRename.kind === 'project' ? t('zenskill.shell.renameProject') : t('zenskill.shell.rename')}
+          initial={rowRename.initial}
+          onCancel={() => setRowRename(null)}
+          onSubmit={(name) => {
+            const target = rowRename
+            setRowRename(null)
+            if (target.kind === 'session') onRenameSession(target.id, name)
+            else void handleRenameProject(target.id, name)
+          }}
+        />
+      )}
 
       {/* Messaging dialogs (pairing-code + WA connect) — driven by messagingDialogAtom.
           Mounted here so they survive context-menu / dropdown close. */}
