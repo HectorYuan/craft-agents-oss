@@ -1,42 +1,85 @@
 /**
- * 壳层侧栏导航收敛 —— 对齐 v4.3 V2「导航收敛为五项」。
+ * 壳层侧栏 —— 以 v4.2 侧栏为设计权威（v4.3 的「导航收敛 + 更多」已废弃）。
  *
- * v4.3 审计条目 V2：
- *   主导航＝今日 / 全部会话 / 技能 / 设置 + 项目树 + 置顶区；
- *   洞察 / 行动 / 画像 / 助手 / 协同收进可折叠「更多」组，
- *   页面与 tab 全在，**收敛只发生在导航层**（能力零删除）。
+ * v4.2 侧栏结构（用户定调「4.2 的侧边栏是灵魂」）：
+ *   置顶（今日 + 置顶项）→ 项目（树，挂项目 / 会话）→ 工作（洞察 / 行动 / 技能）
+ *   → 成长（画像 / 助手 / 协同）→ 底部用户块。
+ * v4.3 的 V2「导航收敛为五项 + 更多折叠」把 工作 / 成长 两组打散收起，偏离 4.2，
+ * 2026-12-20 退回 v4.2 结构。
+ *
+ * 原生其它入口（全部会话 / 标签 / 数据源 / 页面 / 自动化 / 设置 / 最新动态）与
+ * 尚未归位的 ZenSkill 子页，统一收进底部默认折叠的「其他」组（零删除兜底：
+ * 传入的所有条目都会出现在输出里，只是换位置；v4.2 侧栏里没有这些入口，
+ * 待页内 tab 归位后逐个移出）。
  *
  * ★ 为什么在这里（而不是改 AppShell 的 links 字面量）
  *   本仓有「冲突面预算」门禁（scripts/check_conflict_budget.sh）：
  *   上游文件里每出现一行含 "zenskill" 的字样都要占预算。
- *   ⇒ 把「重排 / 收拢 / 新增更多组」的逻辑放在这里（路径含 zenskill ⇒ 豁免），
- *     AppShell 只包一层：`links={applyShellNavPolicy([...], { isExpanded, toggleExpanded, t })}`
- *     （1 行 import + 1 个默认折叠常量引用）。
+ *   ⇒ 把「重排 / 收拢」的逻辑放在这里（路径含 zenskill ⇒ 豁免），
+ *     AppShell 只包一层：`links={applyShellNavPolicy([...], { isExpanded, toggleExpanded, t })}`。
  *
  * 不变式：
- *   1. 零删除 —— 传入的所有条目都会出现在输出里（只是换位置 / 挪进「更多」）；
+ *   1. 零删除 —— 传入的所有条目都会出现在输出里（只是换位置 / 挪进「其他」）；
  *   2. 零路由改动 —— 每个条目的 `onClick` / `id` / 高亮 `variant` 原样透传；
- *   3. 幂等 —— 对输出再跑一次结果不变（「更多」已存在时直接返回）。
+ *   3. 幂等 —— 对输出再跑一次结果不变（「其他」已存在时直接返回）。
  */
 import { ChevronRight } from 'lucide-react'
 import type { LinkItem, SidebarItem } from '@/components/app-shell/LeftSidebar'
 
 /** 首次使用（或尚未保存折叠偏好）时默认折叠的侧栏分组 id。 */
-export const ZENSKILL_SHELL_DEFAULT_COLLAPSED: readonly string[] = [
-  'nav:labels',
-  'nav:allSessions',
-  'nav:skills',
-  'nav:zenskill:more',
-]
+export const ZENSKILL_SHELL_DEFAULT_COLLAPSED: readonly string[] = ['nav:zenskill:other']
 
-/** 一次性迁移标记：v4.3 导航收敛的分组对「已保存旧偏好」的 workspace 也默认折叠一次。 */
-const SHELL_NAV_MIGRATION_MARK = 'zenskill-shell-nav-v43-collapsed-migrated'
+/** 一次性迁移标记：v4.2 侧栏的「其他」组对「已保存旧偏好」的 workspace 也默认折叠一次。 */
+const SHELL_NAV_MIGRATION_MARK = 'zenskill-shell-nav-v42-collapsed-migrated'
+
+/** 「其他」组 id（原生低频入口 + 未归位的 ZenSkill 子页）。 */
+export const SHELL_OTHER_ID = 'nav:zenskill:other'
+
+export interface ShellNavPolicyEnv {
+  isExpanded: (id: string) => boolean
+  toggleExpanded: (id: string) => void
+  t: (key: string) => string
+}
+
+const isLink = (item: SidebarItem): item is LinkItem =>
+  !('type' in item && (item as { type?: string }).type === 'separator')
+
+const isZensillItem = (item: SidebarItem): boolean =>
+  isLink(item) && item.id.startsWith('nav:zenskill:')
+
+/** 深度优先收集匹配的条目（保持原顺序、去重）。 */
+function collect(items: SidebarItem[], pred: (item: LinkItem) => boolean, seen = new Set<string>()): LinkItem[] {
+  const out: LinkItem[] = []
+  for (const item of items) {
+    if (!isLink(item)) continue
+    if (pred(item) && !seen.has(item.id)) {
+      seen.add(item.id)
+      out.push(item)
+    }
+    if (item.items) out.push(...collect(item.items, pred, seen))
+  }
+  return out
+}
+
+/** 去掉子项里的 ZenSkill 条目（它们已被提级 / 收进「其他」）。 */
+function stripZensill(items: SidebarItem[] | undefined): SidebarItem[] {
+  return (items ?? []).filter((item) => !isZensillItem(item))
+}
+
+/** 清掉清理后留在头部/尾部的分隔线。 */
+function trimSeparators(items: SidebarItem[]): SidebarItem[] {
+  let start = 0
+  let end = items.length
+  while (start < end && !isLink(items[start])) start += 1
+  while (end > start && !isLink(items[end - 1])) end -= 1
+  return items.slice(start, end)
+}
 
 /**
  * 读取侧栏折叠集合（替代 AppShell 里 workspace effect 原来的直读）。
  *
- * 旧用户的 localStorage 已保存过折叠偏好（不含新分组 id）⇒ 首次按新默认并入
- * 「更多 / 技能 / 全部会话 / 标签」并落盘一次；之后完全尊重用户自己的展开/收起。
+ * 旧用户的 localStorage 已保存过折叠偏好（不含「其他」id）⇒ 首次并入默认并落盘一次；
+ * 之后完全尊重用户自己的展开/收起。
  */
 export function resolveShellNavCollapsed(
   saved: string[] | null,
@@ -55,123 +98,46 @@ export function resolveShellNavCollapsed(
   return saved !== null ? saved : [...ZENSKILL_SHELL_DEFAULT_COLLAPSED]
 }
 
-/** 「更多」组首屏五项 —— v4.3：洞察 / 行动 / 画像 / 助手 / 协同。 */
-const MORE_PRIMARY_IDS: readonly string[] = [
-  'nav:zenskill:insights',
-  'nav:zenskill:gtd',
-  'nav:zenskill:profile',
-  'nav:zenskill:assistant',
-  'nav:zenskill:collab-overview',
+/** 置顶区的固定首项（今日）——v4.2 侧栏把「今日」放在「置顶」组里。 */
+const PINNED_FIRST_ID = 'nav:zenskill:overview'
+
+/** 工作组：洞察 / 行动 / 技能（技能沿用原生 `nav:skills` 条目）。 */
+const WORK_ZENSKILL_IDS: readonly string[] = ['nav:zenskill:insights', 'nav:zenskill:gtd']
+
+/** 成长组：画像 / 助手 / 协同（侧栏文案按 v4.2 原型，不随页面标题走）。 */
+const GROWTH_ENTRIES: ReadonlyArray<{ id: string; labelKey: string }> = [
+  { id: 'nav:zenskill:profile', labelKey: 'zenskill.shell.profile' },
+  { id: 'nav:zenskill:assistant', labelKey: 'zenskill.shell.assistant' },
+  { id: 'nav:zenskill:collab-overview', labelKey: 'zenskill.shell.collab' },
 ]
-
-/** 「更多」组尾部的原生低频入口（从首屏收起，能力保留）。 */
-const MORE_NATIVE_IDS: readonly string[] = [
-  'nav:labels',
-  'nav:sources',
-  'nav:pages',
-  'nav:automations',
-  'nav:whats-new',
-]
-
-export const SHELL_MORE_ID = 'nav:zenskill:more'
-
-export interface ShellNavPolicyEnv {
-  isExpanded: (id: string) => boolean
-  toggleExpanded: (id: string) => void
-  t: (key: string) => string
-}
-
-const isLink = (item: SidebarItem): item is LinkItem =>
-  !('type' in item && (item as { type?: string }).type === 'separator')
-
-const isZensillItem = (item: SidebarItem): boolean =>
-  isLink(item) && item.id.startsWith('nav:zenskill:')
-
-/** 从条目树里按 id 找条目（顶层 + 任意一级 items）。 */
-function findByInnerId(items: SidebarItem[], id: string): LinkItem | undefined {
-  for (const item of items) {
-    if (!isLink(item)) continue
-    if (item.id === id) return item
-    if (item.items) {
-      const hit = findByInnerId(item.items, id)
-      if (hit) return hit
-    }
-  }
-  return undefined
-}
-
-/** 深度优先收集匹配的条目（保持原顺序、去重）。 */
-function collect(items: SidebarItem[], pred: (item: LinkItem) => boolean, seen = new Set<string>()): LinkItem[] {
-  const out: LinkItem[] = []
-  for (const item of items) {
-    if (!isLink(item)) continue
-    if (pred(item) && !seen.has(item.id)) {
-      seen.add(item.id)
-      out.push(item)
-    }
-    if (item.items) out.push(...collect(item.items, pred, seen))
-  }
-  return out
-}
-
-/** 去掉子项里的 ZenSkill 条目（它们已被提级 / 收进「更多」）。 */
-function stripZensill(items: SidebarItem[] | undefined): SidebarItem[] {
-  return (items ?? []).filter((item) => !isZensillItem(item))
-}
-
-/** 清掉清理后留在头部/尾部的分隔线。 */
-function trimSeparators(items: SidebarItem[]): SidebarItem[] {
-  let start = 0
-  let end = items.length
-  while (start < end && !isLink(items[start])) start += 1
-  while (end > start && !isLink(items[end - 1])) end -= 1
-  return items.slice(start, end)
-}
 
 /**
- * 对 AppShell 的原生侧栏 `links` 做 v4.3 V2 收敛。
- *
- * 输入：AppShell 现有的 links 数组（原样，不改原对象）。
- * 输出：`导航（今日 / 全部会话 / 技能 / 设置）→ 项目 → 更多（折叠）`。
+ * 把 AppShell 的原生侧栏 `links` 重排为 v4.2 侧栏结构：
+ *   置顶（今日）→ 项目 → 工作（洞察 / 行动 / 技能）→ 成长（画像 / 助手 / 协同）→ 其他（折叠）。
  */
 export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv): SidebarItem[] {
-  // 幂等：已收敛过就直接返回
-  if (links.some((item) => isLink(item) && item.id === SHELL_MORE_ID)) return links
+  // 幂等：已重排过就直接返回
+  if (links.some((item) => isLink(item) && item.id === SHELL_OTHER_ID)) return links
 
-  const take = (id: string): LinkItem | undefined => links.find((item): item is LinkItem => isLink(item) && item.id === id)
+  const take = (id: string): LinkItem | undefined =>
+    links.find((item): item is LinkItem => isLink(item) && item.id === id)
 
-  const today = take('nav:zenskill:overview')
-  const allSessions = take('nav:allSessions')
-  const skills = take('nav:skills')
+  const today = take(PINNED_FIRST_ID)
   const projects = take('nav:projects')
-  const settings = take('nav:settings')
+  const skills = take('nav:skills')
 
   // 所有 ZenSkill 页面条目（不论原先挂在哪个原生分组的子项里）
-  const zensillItems = collect(links, (item) => isZensillItem(item) && item.id !== 'nav:zenskill:overview')
+  const zensillItems = collect(links, (item) => isZensillItem(item))
   const byInnerId = new Map(zensillItems.map((item) => [item.id, item]))
 
-  const usedTopLevel = new Set<string>([
-    'nav:zenskill:overview',
-    'nav:allSessions',
-    'nav:skills',
-    'nav:projects',
-    'nav:settings',
-    ...MORE_NATIVE_IDS,
+  // 工作 / 成长占用的 ZenSkill 条目（其余进「其他」）
+  const usedZensill = new Set<string>([
+    PINNED_FIRST_ID,
+    ...WORK_ZENSKILL_IDS,
+    ...GROWTH_ENTRIES.map((e) => e.id),
   ])
 
   // ── 清理被收走的子项 ────────────────────────────────────────────
-  const cleanAllSessions: LinkItem | undefined = allSessions && {
-    ...allSessions,
-    items: stripZensill(allSessions.items),
-  }
-
-  const cleanSkillsItems = stripZensill(skills?.items)
-  const cleanSkills: LinkItem | undefined = skills && {
-    ...skills,
-    items: cleanSkillsItems.length > 0 ? cleanSkillsItems : undefined,
-    expandable: cleanSkillsItems.length > 0,
-  }
-
   const cleanProjectItems = trimSeparators(stripZensill(projects?.items))
   const cleanProjects: LinkItem | undefined = projects && {
     ...projects,
@@ -179,50 +145,81 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
     expandable: cleanProjectItems.length > 0,
   }
 
-  // ── 「更多」组：5 个域入口 + 其余 ZenSkill 页 + 原生低频入口 ─────
-  const primary = MORE_PRIMARY_IDS.map((id) => byInnerId.get(id)).filter((x): x is LinkItem => !!x)
-  const primaryIds = new Set(primary.map((x) => x.id))
-  const restZensill = zensillItems.filter((item) => !primaryIds.has(item.id))
-  const nativeLowFreq = MORE_NATIVE_IDS.map(take).filter((x): x is LinkItem => !!x)
-  // 零删除兜底：任何不在已知清单里的原生顶层条目（未来上游新增等）也收进「更多」尾部
-  const unmatchedNative = links.filter(
-    (item): item is LinkItem =>
-      isLink(item) && !usedTopLevel.has(item.id) && !item.id.startsWith('nav:zenskill:'),
-  )
-
-  const moreItems: SidebarItem[] = [
-    ...primary,
-    ...(primary.length > 0 && (restZensill.length > 0 || nativeLowFreq.length + unmatchedNative.length > 0)
-      ? [{ id: 'separator:zenskill-more-extra', type: 'separator' as const }]
-      : []),
-    ...restZensill,
-    ...(restZensill.length > 0 && nativeLowFreq.length + unmatchedNative.length > 0
-      ? [{ id: 'separator:zenskill-more-native', type: 'separator' as const }]
-      : []),
-    ...nativeLowFreq,
-    ...unmatchedNative,
-  ]
-
-  const more: LinkItem = {
-    id: SHELL_MORE_ID,
-    title: env.t('zenskill.shell.more'),
-    icon: ChevronRight,
-    variant: 'ghost',
-    expandable: moreItems.length > 0,
-    expanded: env.isExpanded(SHELL_MORE_ID),
-    onToggle: () => env.toggleExpanded(SHELL_MORE_ID),
-    onClick: () => env.toggleExpanded(SHELL_MORE_ID),
-    items: moreItems,
+  // 技能按 v4.2 侧栏为叶子项（子页走页内 tab，后续 S2 归位）
+  const cleanSkills: LinkItem | undefined = skills && {
+    ...skills,
+    items: undefined,
+    expandable: false,
   }
 
-  // ── 组装：导航四项（今日 / 全部会话 / 技能 / 设置）→ 项目 → 更多 ──
-  const out: SidebarItem[] = []
-  if (today) out.push({ ...today, sectionLabel: env.t('zenskill.shell.nav') })
-  if (cleanAllSessions) out.push(cleanAllSessions)
-  if (cleanSkills) out.push(cleanSkills)
-  if (settings) out.push(settings)
-  if (cleanProjects) out.push(cleanProjects)
-  if (moreItems.length > 0) out.push(more)
+  // ── 置顶 / 工作 / 成长 ──────────────────────────────────────────
+  const pinned: LinkItem | undefined = today && {
+    ...today,
+    sectionLabel: env.t('zenskill.shell.pinned'),
+  }
 
+  const work: LinkItem[] = [
+    ...WORK_ZENSKILL_IDS.map((id) => byInnerId.get(id)).filter((x): x is LinkItem => !!x),
+    ...(cleanSkills ? [cleanSkills] : []),
+  ].map((item, i) => (i === 0 ? { ...item, sectionLabel: env.t('zenskill.shell.work') } : item))
+
+  const growth: LinkItem[] = GROWTH_ENTRIES.map((entry, i) => {
+    const base = byInnerId.get(entry.id)
+    if (!base) return undefined
+    return {
+      ...base,
+      title: env.t(entry.labelKey),
+      ...(i === 0 ? { sectionLabel: env.t('zenskill.shell.growth') } : {}),
+    }
+  }).filter((x): x is LinkItem => !!x)
+
+  // ── 「其他」组：未归位的 ZenSkill 子页 + 原生低频入口 ───────────
+  const restZensill = zensillItems.filter((item) => !usedZensill.has(item.id))
+
+  const nativeOut: SidebarItem[] = []
+  const usedTopLevel = new Set<string>(['nav:skills', 'nav:projects'])
+  for (const item of links) {
+    if (!isLink(item)) continue
+    if (usedTopLevel.has(item.id)) continue
+    if (isZensillItem(item)) continue
+    // 子项里挂着的 ZenSkill 条目已被提级进 工作 / 成长 / 其他 ⇒ 从原生容器里剥掉，避免重复
+    if (item.items) {
+      const stripped = stripZensill(item.items)
+      nativeOut.push({
+        ...item,
+        items: stripped.length > 0 ? stripped : undefined,
+        expandable: item.expandable && stripped.length > 0,
+      })
+    } else {
+      nativeOut.push(item)
+    }
+  }
+
+  const otherItems: SidebarItem[] = [
+    ...restZensill,
+    ...(restZensill.length > 0 && nativeOut.length > 0
+      ? [{ id: 'separator:zenskill-other-native', type: 'separator' as const }]
+      : []),
+    ...nativeOut,
+  ]
+
+  const other: LinkItem = {
+    id: SHELL_OTHER_ID,
+    title: env.t('zenskill.shell.other'),
+    icon: ChevronRight,
+    variant: 'ghost',
+    expandable: otherItems.length > 0,
+    expanded: env.isExpanded(SHELL_OTHER_ID),
+    onToggle: () => env.toggleExpanded(SHELL_OTHER_ID),
+    onClick: () => env.toggleExpanded(SHELL_OTHER_ID),
+    items: otherItems,
+  }
+
+  const out: SidebarItem[] = []
+  if (pinned) out.push(pinned)
+  if (cleanProjects) out.push(cleanProjects)
+  out.push(...work)
+  out.push(...growth)
+  if (otherItems.length > 0) out.push(other)
   return out
 }

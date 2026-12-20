@@ -111,6 +111,7 @@ import { toast } from "sonner"
 import { ZenSkillToastMount } from "@/components/zenskill/ZenSkillToastMount"
 import { buildDomainNavBuckets } from "@/components/zenskill/zenskill-nav-items"
 import { applyShellNavPolicy, resolveShellNavCollapsed } from "@/components/zenskill/shell-nav-policy"
+import "@/components/zenskill/brand/zenskill-shell.css"
 import { pageIcon } from "@/components/pages/page-visuals"
 import { navigate, routes } from "@/lib/navigate"
 import {
@@ -2419,14 +2420,30 @@ function AppShellContent({
               style={{ width: sidebarWidth }}
               className="h-full font-sans relative"
               data-focus-zone="sidebar"
+              data-zs-shell="sidebar"
               tabIndex={sidebarFocused ? 0 : -1}
               onKeyDown={handleSidebarKeyDown}
             >
             <div className="flex h-full flex-col select-none">
+              {/* 侧栏品牌头（原型 v4.2 .brand：Z logo + 名称 + 版本小字） */}
+              <div
+                data-zs-brand
+                className="flex items-center gap-2.5 px-4 shrink-0 border-b border-border/60"
+              >
+                <span className="zs-brand-logo grid place-items-center text-white font-bold shrink-0">
+                  Z
+                </span>
+                <span className="min-w-0 leading-tight">
+                  <span className="zs-brand-name block font-semibold truncate">ZenSkill</span>
+                  <span className="zs-brand-sub block text-faint-foreground truncate">
+                    v0.9.22 · 设计稿 D4.2
+                  </span>
+                </span>
+              </div>
               {/* Sidebar Top Section */}
               <div className="flex-1 flex flex-col min-h-0">
                 {/* New Session Button - Gmail-style, with context menu for "Open in New Window" */}
-                <div className="px-2 pb-2 shrink-0">
+                <div className="px-4 pt-2.5 pb-2.5 shrink-0">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <div>
@@ -2435,7 +2452,7 @@ function AppShellContent({
                             <Button
                               variant="ghost"
                               onClick={(e) => handleNewChat(e.metaKey || e.ctrlKey)}
-                              className="w-full justify-start gap-2 py-[7px] px-2 text-[13px] font-normal rounded-[6px] shadow-minimal bg-background"
+                              className="zs-newbtn w-full justify-center gap-2 px-2 font-semibold shadow-none text-white"
                               data-tutorial="new-chat-button"
                             >
                               <SquarePenRounded className="h-3.5 w-3.5 shrink-0" />
@@ -2753,6 +2770,23 @@ function AppShellContent({
                 />
                 {/* Agent Tree: Hierarchical list of agents */}
                 {/* Agents section removed */}
+                </div>
+                {/* 侧栏底部用户块（原型 v4.2 .side-user：圆形头像 + 姓名 + 角色 + 齿轮） */}
+                <div data-zs-foot className="shrink-0 px-2 pt-1 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSettingsClick()}
+                    className="zs-usercard flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-sidebar-hover"
+                  >
+                    <span className="zs-user-avatar grid place-items-center shrink-0 text-white font-bold">
+                      主
+                    </span>
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="zs-user-name block truncate font-semibold">主人</span>
+                      <span className="zs-user-role block truncate text-faint-foreground">数字总部</span>
+                    </span>
+                    <Settings className="h-3.5 w-3.5 shrink-0 text-faint-foreground" />
+                  </button>
                 </div>
               </div>
 

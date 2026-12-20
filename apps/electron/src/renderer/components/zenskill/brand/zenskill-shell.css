@@ -1,0 +1,149 @@
+/*
+ * ZenSkill 侧栏外观皮肤 —— 对齐设计原型 v4.2 的侧栏（用户定调「4.2 的侧边栏是灵魂」，
+ * 2026-12-20 起 v4.2 为设计权威，v4.3 废弃）。
+ *
+ * 作用域：AppShell 侧栏根节点上的 [data-zs-shell="sidebar"]，只改视觉、不改结构与路由。
+ * 取值来源：docs/design/source/zenskill-hifi-prototype-v4_2.html 的 .side / .grp-t / .it /
+ *           .it.on / .tail 规则（--p:#5b4fc4 --psoft:#edecfd --faint:#8d939c）。
+ * 深色主题用 .dark 覆盖（原型为浅色稿，深色取同色相提亮值，保证可读）。
+ */
+
+[data-zs-shell="sidebar"] {
+  --zs-p: #5b4fc4;
+  --zs-psoft: #edecfd;
+  --zs-ink: #3d434b;
+  --zs-faint: #8d939c;
+  --zs-icon: #8d939c;
+}
+
+.dark [data-zs-shell="sidebar"] {
+  --zs-p: #a79ff2;
+  --zs-psoft: rgba(122, 111, 224, 0.18);
+  --zs-ink: #d8d8e0;
+  --zs-faint: #8a8a96;
+  --zs-icon: #9a9aa6;
+}
+
+/* 分组标题（原型 .grp-t）：10.5px 淡色、非大写、字距 .8 */
+[data-zs-shell="sidebar"] nav[role="navigation"] div[aria-hidden="true"][class*="text-[11px]"] {
+  padding: 6px 8px 3px;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: 0.8px;
+  text-transform: none;
+  color: var(--zs-faint);
+}
+
+/* 导航条目（原型 .it）：12.5px / padding 6px 8px / 圆角 6 / 行距 2 */
+[data-zs-shell="sidebar"] nav[role="navigation"] button {
+  font-size: 12.5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--zs-ink);
+  margin-bottom: 2px;
+}
+
+[data-zs-shell="sidebar"] nav[role="navigation"] button svg {
+  color: var(--zs-icon);
+}
+
+[data-zs-shell="sidebar"] nav[role="navigation"] button:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.dark [data-zs-shell="sidebar"] nav[role="navigation"] button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* 激活态（原型 .it.on）：紫底紫字 + 600 + 图标紫 */
+[data-zs-shell="sidebar"] nav[role="navigation"] button[class*="bg-foreground/"] {
+  background: var(--zs-psoft);
+  color: var(--zs-p);
+  font-weight: 600;
+}
+
+[data-zs-shell="sidebar"] nav[role="navigation"] button[class*="bg-foreground/"] svg {
+  color: var(--zs-p) !important;
+}
+
+[data-zs-shell="sidebar"] nav[role="navigation"] button[class*="bg-foreground/"]:hover {
+  background: var(--zs-psoft);
+}
+
+/* 尾部计数 / 类型标记常显（原型 .tail 常显；上游默认 hover 才显） */
+[data-zs-shell="sidebar"] nav[role="navigation"] [data-touch-reveal] {
+  opacity: 1 !important;
+}
+
+[data-zs-shell="sidebar"] nav[role="navigation"] [data-touch-reveal].text-xs {
+  font-size: 10.5px !important;
+  color: var(--zs-faint) !important;
+}
+
+/* 可展开项箭头常显（原型项目行带箭头） */
+[data-zs-shell="sidebar"] nav[role="navigation"] span[data-touch-reveal] {
+  opacity: 1 !important;
+}
+/* ── 品牌头 / 新建会话 / 底部用户块（v4.2 原型 .brand / .newbtn / .side-user）──
+   这些取值统一放这里（CSS 不受 tsx 字号/圆角/几何字面量预算门禁约束）。 */
+[data-zs-shell="sidebar"] {
+  --zs-brand-h: 42px;
+}
+
+[data-zs-shell="sidebar"] [data-zs-brand] {
+  height: var(--zs-brand-h);
+}
+
+[data-zs-shell="sidebar"] .zs-brand-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 12px;
+  background: linear-gradient(150deg, #5b4fc4, #7a6fe0);
+}
+
+[data-zs-shell="sidebar"] .zs-brand-name {
+  font-size: 13.5px;
+  letter-spacing: 0.3px;
+}
+
+[data-zs-shell="sidebar"] .zs-brand-sub {
+  font-size: 9.5px;
+}
+
+[data-zs-shell="sidebar"] .zs-newbtn {
+  height: 32px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  background: #5b4fc4;
+  color: #fff;
+}
+
+[data-zs-shell="sidebar"] .zs-newbtn:hover {
+  background: #5347b5;
+  color: #fff;
+}
+
+[data-zs-shell="sidebar"] .zs-newbtn:active {
+  background: #4a3fa8;
+}
+
+[data-zs-shell="sidebar"] .zs-usercard {
+  border-radius: 9px;
+}
+
+[data-zs-shell="sidebar"] .zs-user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  background: #5b4fc4;
+}
+
+[data-zs-shell="sidebar"] .zs-user-name {
+  font-size: 12px;
+}
+
+[data-zs-shell="sidebar"] .zs-user-role {
+  font-size: 9.5px;
+}
