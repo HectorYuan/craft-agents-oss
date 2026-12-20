@@ -23,6 +23,16 @@ import { PageHeader } from '../ui/PageHeader'
 import { navigate, type Route } from '@/lib/navigate'
 import { EmptyState } from '../ui/EmptyState'
 import { LevelUpCeremony } from './LevelUpCeremony'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { ZS_CAPABILITY_MATRIX, ZS_CAPABILITY_SUMMARY, ZS_CAPABILITY_SOURCE, type ZsCapabilityStatus } from '../capabilityMatrix'
+
+// 能力矩阵（v4.3 C8 第 2 part）：14 项状态来自 dev_status_map_v1.yaml，由生成器出常量，此处只做中文标签映射
+const CAP_STATUS_LABEL: Record<ZsCapabilityStatus, string> = { existing: '现有', planned: '规划', todo: '待开发' }
+const CAP_STATUS_CLASS: Record<ZsCapabilityStatus, string> = {
+  existing: 'bg-muted text-muted-foreground',
+  planned: 'bg-accent/10 text-accent',
+  todo: 'border border-border bg-muted/60 text-muted-foreground',
+}
 
 interface ShareCardPayload {
   image_base64?: string
@@ -160,6 +170,7 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
   // URL preview.
   const [sharing, setSharing] = useState(false)
   const [ceremonyOpen, setCeremonyOpen] = useState(false)
+  const [matrixOpen, setMatrixOpen] = useState(false)
   const handleShare = useCallback(async () => {
     if (!workspaceId || sharing) return
     setSharing(true)
@@ -295,6 +306,14 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
                   <span className="font-medium">{c.v}</span>
                 </span>
               ))}
+              <button
+                type="button"
+                onClick={() => setMatrixOpen(true)}
+                title="点开看 14 项能力矩阵（只读）"
+                className="inline-flex items-center rounded-full bg-accent/10 px-2 py-[2px] text-[11px] text-accent hover:bg-accent/15"
+              >
+                能力矩阵 {ZS_CAPABILITY_SUMMARY.total} 项：现有 {ZS_CAPABILITY_SUMMARY.existing} · 规划 {ZS_CAPABILITY_SUMMARY.planned} · 待开发 {ZS_CAPABILITY_SUMMARY.todo}
+              </button>
               <span className="ml-1 text-[10.5px] text-muted-foreground/60">
                 读数来自 dashboard_summary / memory_layers_stats / growth_dashboard
               </span>
@@ -540,6 +559,41 @@ export function ZenSkillOverview({ workspaceId, onNavigateToChat }: ZenSkillOver
           </div>
         </div>
       </div>
+
+      <Dialog open={matrixOpen} onOpenChange={setMatrixOpen}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="text-[13px]">能力矩阵 · {ZS_CAPABILITY_SUMMARY.total} 项</DialogTitle>
+            <DialogDescription className="text-[11px]">
+              现有 {ZS_CAPABILITY_SUMMARY.existing} · 规划 {ZS_CAPABILITY_SUMMARY.planned} · 待开发 {ZS_CAPABILITY_SUMMARY.todo}；只读，真相源 {ZS_CAPABILITY_SOURCE}（改状态去改 yaml 后重跑生成器）。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-y-auto pr-1">
+            {ZS_CAPABILITY_MATRIX.map((c, i) => (
+              <div key={c.name} className="flex items-start gap-2 border-b border-border/30 py-1.5 last:border-b-0">
+                <span className="w-5 shrink-0 text-right text-[10.5px] leading-5 text-muted-foreground/60">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11.5px] leading-5 text-foreground">{c.name}</div>
+                  <div className="text-[10.5px] leading-relaxed text-muted-foreground/70">{c.evidence}</div>
+                </div>
+                <span className={'mt-0.5 shrink-0 rounded px-1.5 py-[2px] text-[10.5px] ' + CAP_STATUS_CLASS[c.status]}>
+                  {CAP_STATUS_LABEL[c.status]}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] text-muted-foreground/60">口径与实现线能力矩阵一致</span>
+            <button
+              type="button"
+              onClick={() => setMatrixOpen(false)}
+              className="rounded-md bg-accent px-2.5 py-1 text-[11px] text-background hover:bg-accent/90"
+            >
+              知道了
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <LevelUpCeremony
         workspaceId={workspaceId}
