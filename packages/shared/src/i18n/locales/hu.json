@@ -2218,6 +2218,7 @@
   "zenskill.readout.switchList": "Váltás listára",
   "zenskill.readout.unitsDisjoint": "E két egység nem adható össze: az energia üzemanyag, a figyelem kapu",
   "zenskill.session.empty": "Még nincs munkamenet — hozz létre egyet",
+  "zenskill.shell.autoAlign": "Automatikus hozzárendelés ({{n}})",
   "zenskill.shell.assistant": "Asszisztens",
   "zenskill.shell.collab": "Együttműködés",
   "zenskill.shell.growth": "Fejlődés",

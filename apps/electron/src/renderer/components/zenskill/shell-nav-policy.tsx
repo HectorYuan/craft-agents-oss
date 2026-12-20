@@ -23,7 +23,8 @@
  *   2. 零路由改动 —— 每个条目的 `onClick` / `id` / 高亮 `variant` 原样透传；
  *   3. 幂等 —— 对输出再跑一次结果不变（「其他」已存在时直接返回）。
  */
-import { ChevronRight, Inbox, MoreHorizontal, Plus } from 'lucide-react'
+import type * as React from 'react'
+import { ChevronRight, Inbox, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
 import type { LinkItem, SidebarItem } from '@/components/app-shell/LeftSidebar'
 
 /** 首次使用（或尚未保存折叠偏好）时默认折叠的侧栏分组 id。 */
@@ -41,6 +42,7 @@ export interface ShellSessionRef {
   title: string
   updatedAt?: number
   color?: string
+  workingDirectory?: string
 }
 
 /** 项目 + 它的会话（P0 会话归属打通：侧栏项目树直接挂会话）。 */
@@ -48,7 +50,41 @@ export interface ShellProjectRef {
   id: string
   name: string
   color?: string
+  workingDirectory?: string
   sessions: ShellSessionRef[]
+}
+
+/** 自动对齐建议：把未分组会话按规则归到项目（拖拽之外的可选提速）。 */
+export interface ProjectAssignment {
+  sessionId: string
+  projectId: string
+}
+
+const DND_SESSION_MIME = 'application/x-zs-session'
+
+/** 规则：① 工作目录匹配（强）→ ② 会话标题/预览含项目名（弱，项目名 ≥2 字）。 */
+export function suggestProjectAssignments(
+  projects: ShellProjectRef[],
+  unassigned: ShellSessionRef[],
+): ProjectAssignment[] {
+  const out: ProjectAssignment[] = []
+  const norm = (s: string) => s.trim().replace(/\/+$/, '').toLowerCase()
+  for (const s of unassigned) {
+    const cwd = s.workingDirectory ? norm(s.workingDirectory) : ''
+    let match: ShellProjectRef | undefined
+    if (cwd) {
+      match = projects.find((p) => {
+        const pwd = p.workingDirectory ? norm(p.workingDirectory) : ''
+        return !!pwd && (cwd === pwd || cwd.startsWith(`${pwd}/`))
+      })
+    }
+    if (!match) {
+      const text = s.title.toLowerCase()
+      match = projects.find((p) => p.name.trim().length >= 2 && text.includes(p.name.trim().toLowerCase()))
+    }
+    if (match) out.push({ sessionId: s.id, projectId: match.id })
+  }
+  return out
 }
 
 export interface ShellNavPolicyEnv {
@@ -62,6 +98,10 @@ export interface ShellNavPolicyEnv {
   activeSessionId?: string | null
   onOpenSession?: (sessionId: string) => void
   onNewSessionInProject?: (projectId: string) => void
+  /** 会话拖到项目行 / 未分组桶：改绑 projectId（null = 移出项目） */
+  onMoveSession?: (sessionId: string, projectId: string | null) => void
+  /** 点击「自动对齐项目」：应用 suggestions */
+  onAutoAlign?: (moves: ProjectAssignment[]) => void
 }
 
 const PROJECT_ITEM_PREFIX = 'nav:projects:'
@@ -192,6 +232,30 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
 
   // ── P0 会话 ↔ 项目打通：项目行下挂会话（v4.2 原型项目树）─────────
   const projectInfo = new Map((env.projects ?? []).map((p) => [p.id, p]))
+  // 拖放目标：项目行 / 未分组桶（放在条目上时高亮虚线框）
+  const dropTarget = (targetProjectId: string | null) => {
+    if (!env.onMoveSession) return {}
+    return {
+      onDragOver: (e: React.DragEvent<HTMLButtonElement>) => {
+        if (!e.dataTransfer.types.includes(DND_SESSION_MIME)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+        e.currentTarget.classList.add('zs-drop')
+      },
+      onDragLeave: (e: React.DragEvent<HTMLButtonElement>) => {
+        e.currentTarget.classList.remove('zs-drop')
+      },
+      onDrop: (e: React.DragEvent<HTMLButtonElement>) => {
+        const sid = e.dataTransfer.getData(DND_SESSION_MIME)
+        e.currentTarget.classList.remove('zs-drop')
+        if (!sid) return
+        e.preventDefault()
+        e.stopPropagation()
+        env.onMoveSession?.(sid, targetProjectId)
+      },
+    }
+  }
+
   const sessionItem = (s: ShellSessionRef, fallbackColor?: string): LinkItem => ({
     id: `nav:session:${s.id}`,
     title: clipTitle(s.title),
@@ -204,6 +268,17 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
     variant: env.activeSessionId === s.id ? 'default' : 'ghost',
     onClick: env.onOpenSession ? () => env.onOpenSession?.(s.id) : undefined,
     label: formatRelative(s.updatedAt),
+    ...(env.onMoveSession
+      ? {
+          attrs: { 'data-zs-session-id': s.id },
+          draggable: true,
+          onDragStart: (e: React.DragEvent<HTMLButtonElement>) => {
+            e.dataTransfer.setData(DND_SESSION_MIME, s.id)
+            e.dataTransfer.setData('text/plain', s.title)
+            e.dataTransfer.effectAllowed = 'move'
+          },
+        }
+      : {}),
   })
 
   const attachProjectSessions = (item: LinkItem): LinkItem => {
@@ -244,6 +319,8 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
     }
     return {
       ...item,
+      ...dropTarget(pid),
+      attrs: { ...(item.attrs ?? {}), 'data-zs-project-id': pid },
       expandable: true,
       expanded: env.isExpanded(item.id),
       onToggle: () => env.toggleExpanded(item.id),
@@ -258,16 +335,32 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
   // 未分组桶：projectId 为空的会话（保证每条会话在树里都有归属可见）
   const unassigned = env.unassignedSessions ?? []
   if (unassigned.length > 0) {
+    const suggestions = (env.projects ?? []).length > 0 && env.onAutoAlign
+      ? suggestProjectAssignments(env.projects ?? [], unassigned)
+      : []
+    const unKids: SidebarItem[] = []
+    if (suggestions.length > 0 && env.onAutoAlign) {
+      unKids.push({
+        id: 'nav:zenskill:auto-align',
+        title: env.t('zenskill.shell.autoAlign').replace('{{n}}', String(suggestions.length)),
+        icon: Sparkles,
+        variant: 'ghost',
+        onClick: () => env.onAutoAlign?.(suggestions),
+      })
+    }
+    unKids.push(...unassigned.map((s) => sessionItem(s)))
     projectItemsWithSessions.push({
       id: UNGROUPED_ID,
       title: env.t('zenskill.shell.ungrouped'),
       label: String(unassigned.length),
       icon: Inbox,
       variant: 'ghost',
+      attrs: { 'data-zs-project-id': '__none__' },
+      ...dropTarget(null),
       expandable: true,
       expanded: env.isExpanded(UNGROUPED_ID),
       onToggle: () => env.toggleExpanded(UNGROUPED_ID),
-      items: unassigned.map((s) => sessionItem(s)),
+      items: unKids,
     })
   }
   if (cleanProjects) {

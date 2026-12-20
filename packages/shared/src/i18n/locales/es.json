@@ -2218,6 +2218,7 @@
   "zenskill.readout.switchList": "Cambiar a lista",
   "zenskill.readout.unitsDisjoint": "Estas dos unidades no se suman: la energía es combustible, la atención es una compuerta",
   "zenskill.session.empty": "Aún no hay sesión — crea una",
+  "zenskill.shell.autoAlign": "Asignar automáticamente ({{n}})",
   "zenskill.shell.assistant": "Asistente",
   "zenskill.shell.collab": "Colaboración",
   "zenskill.shell.growth": "Crecimiento",

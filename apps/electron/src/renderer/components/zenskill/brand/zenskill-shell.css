@@ -150,3 +150,16 @@
 [data-zs-shell="sidebar"] .zs-user-role {
   font-size: 9.5px;
 }
+
+/* 会话拖到项目行 / 未分组桶时的投放高亮 */
+[data-zs-shell="sidebar"] nav[role="navigation"] button.zs-drop {
+  outline: 1px dashed var(--zs-p);
+  outline-offset: -1px;
+  background: var(--zs-psoft);
+  color: var(--zs-p);
+}
+
+/* 可拖拽会话行：抓手光标 */
+[data-zs-shell="sidebar"] nav[role="navigation"] button[data-zs-session-id] {
+  cursor: grab;
+}

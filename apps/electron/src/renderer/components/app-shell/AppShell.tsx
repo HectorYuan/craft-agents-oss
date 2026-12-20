@@ -1460,12 +1460,14 @@ function AppShellContent({
       id: s.id,
       title: s.name || s.preview || '—',
       updatedAt: s.lastMessageAt,
+      workingDirectory: s.workingDirectory,
     })
     return {
       projects: projects.map(p => ({
         id: p.config.id,
         name: p.config.name,
         color: p.config.color,
+        workingDirectory: p.config.workingDirectory,
         sessions: (buckets.get(p.config.id) ?? []).sort(byRecent).map(pick),
       })),
       unassigned: unassigned.sort(byRecent).map(pick),
@@ -2095,6 +2097,13 @@ function AppShellContent({
     navigate(routes.action.newSession({ project: projectId }))
     setTimeout(() => focusZone('chat', { intent: 'programmatic' }), 50)
   }, [activeWorkspace, focusZone])
+
+  // 侧栏「自动对齐项目」：批量把未分组会话改绑到匹配的项目（工作目录 / 项目名规则）
+  const handleAutoAlignSessions = useCallback(async (moves: { sessionId: string; projectId: string }[]) => {
+    for (const m of moves) {
+      await handleSessionProjectChange(m.sessionId, m.projectId)
+    }
+  }, [handleSessionProjectChange])
 
   // Create a brand new dedicated browser window and focus it.
   // Intentionally unbound: this action should always create a NEW window.
@@ -2815,6 +2824,8 @@ function AppShellContent({
                     activeSessionId: session.selected,
                     onOpenSession: navigateToSession,
                     onNewSessionInProject: handleNewSessionInProject,
+                    onMoveSession: handleSessionProjectChange,
+                    onAutoAlign: handleAutoAlignSessions,
                   })}
                 />
                 {/* Agent Tree: Hierarchical list of agents */}

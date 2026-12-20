@@ -92,6 +92,13 @@ export interface LinkItem {
   sortable?: SortableConfig
   // Optional element rendered after the title (e.g., label type icon), revealed on hover
   afterTitle?: React.ReactNode
+  // Optional drag-and-drop passthrough (used by shell session→project drag)
+  attrs?: Record<string, string>
+  draggable?: boolean
+  onDragStart?: (e: React.DragEvent<HTMLButtonElement>) => void
+  onDragOver?: (e: React.DragEvent<HTMLButtonElement>) => void
+  onDragLeave?: (e: React.DragEvent<HTMLButtonElement>) => void
+  onDrop?: (e: React.DragEvent<HTMLButtonElement>) => void
 }
 
 export interface SeparatorItem {
@@ -503,6 +510,12 @@ const SidebarButton = React.forwardRef<HTMLButtonElement, SidebarButtonProps & R
         }}
         onClick={isOverlay ? undefined : link.onClick}
         data-tutorial={link.dataTutorial}
+        {...(isOverlay ? {} : (link.attrs ?? {}))}
+        draggable={isOverlay ? undefined : (link.draggable || undefined)}
+        onDragStart={isOverlay ? undefined : link.onDragStart}
+        onDragOver={isOverlay ? undefined : link.onDragOver}
+        onDragLeave={isOverlay ? undefined : link.onDragLeave}
+        onDrop={isOverlay ? undefined : link.onDrop}
         className={cn(
           "group flex w-full items-center gap-2 rounded-[6px] text-[13px] select-none outline-none",
           "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",

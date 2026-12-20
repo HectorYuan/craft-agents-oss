@@ -2218,6 +2218,7 @@
   "zenskill.readout.switchList": "リスト表示に切替",
   "zenskill.readout.unitsDisjoint": "この2つの単位は足し合わせできません：エネルギーは燃料、集中力はゲート",
   "zenskill.session.empty": "セッションはまだありません — 作成してみましょう",
+  "zenskill.shell.autoAlign": "プロジェクトに自動整理（{{n}} 件）",
   "zenskill.shell.assistant": "アシスタント",
   "zenskill.shell.collab": "コラボ",
   "zenskill.shell.growth": "成長",

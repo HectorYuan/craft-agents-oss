@@ -2218,6 +2218,7 @@
   "zenskill.readout.switchList": "Zur Liste wechseln",
   "zenskill.readout.unitsDisjoint": "Diese beiden Einheiten lassen sich nicht addieren: Energie ist Treibstoff, Aufmerksamkeit ist ein Tor",
   "zenskill.session.empty": "Noch keine Sitzung — leg eine an",
+  "zenskill.shell.autoAlign": "{{n}} automatisch zuordnen",
   "zenskill.shell.assistant": "Assistent",
   "zenskill.shell.collab": "Kollaboration",
   "zenskill.shell.growth": "Wachstum",

@@ -2222,6 +2222,7 @@
   "zenskill.readout.switchList": "Switch to list",
   "zenskill.readout.unitsDisjoint": "These two units cannot be added: energy is fuel, attention is a gate",
   "zenskill.session.empty": "No session yet — create one",
+  "zenskill.shell.autoAlign": "Auto-assign {{n}} to projects",
   "zenskill.shell.assistant": "Assistant",
   "zenskill.shell.collab": "Collab",
   "zenskill.shell.growth": "Growth",

@@ -2222,6 +2222,7 @@
   "zenskill.readout.switchList": "切换列表",
   "zenskill.readout.unitsDisjoint": "两种单位不可相加：能量是燃料，注意力是闸门",
   "zenskill.session.empty": "还没有会话 —— 新建一个试试",
+  "zenskill.shell.autoAlign": "自动对齐项目（{{n}} 条）",
   "zenskill.shell.assistant": "助手",
   "zenskill.shell.collab": "协同",
   "zenskill.shell.growth": "成长",
