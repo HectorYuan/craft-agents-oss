@@ -110,6 +110,7 @@ import * as storage from "@/lib/local-storage"
 import { toast } from "sonner"
 import { ZenSkillToastMount } from "@/components/zenskill/ZenSkillToastMount"
 import { buildDomainNavBuckets } from "@/components/zenskill/zenskill-nav-items"
+import { applyShellNavPolicy, resolveShellNavCollapsed } from "@/components/zenskill/shell-nav-policy"
 import { pageIcon } from "@/components/pages/page-visuals"
 import { navigate, routes } from "@/lib/navigate"
 import {
@@ -1011,7 +1012,7 @@ function AppShellContent({
       setExpandedFolders(new Set(newExpandedFolders))
 
       const newCollapsedItems = storage.get<string[] | null>(storage.KEYS.collapsedSidebarItems, null, activeWorkspaceId)
-      setCollapsedItems(newCollapsedItems !== null ? new Set(newCollapsedItems) : new Set(['nav:labels']))
+      setCollapsedItems(new Set(resolveShellNavCollapsed(newCollapsedItems, (ids) => storage.set(storage.KEYS.collapsedSidebarItems, ids, activeWorkspaceId))))
     }
 
     previousWorkspaceRef.current = activeWorkspaceId
@@ -2458,7 +2459,7 @@ function AppShellContent({
                 <LeftSidebar
                   getItemProps={getSidebarItemProps}
                   focusedItemId={focusedSidebarItemId}
-                  links={[
+                  links={applyShellNavPolicy([
                     // --- Sessions Section ---
                     // All Sessions: expandable with status children (sortable) + Flagged & Archived as trailing items
                     {
@@ -2748,7 +2749,7 @@ function AppShellContent({
                       variant: "ghost" as const,
                       onClick: handleWhatsNewClick,
                     },
-                  ]}
+                  ], { isExpanded, toggleExpanded, t })}
                 />
                 {/* Agent Tree: Hierarchical list of agents */}
                 {/* Agents section removed */}
