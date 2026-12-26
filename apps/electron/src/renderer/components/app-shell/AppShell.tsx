@@ -2970,6 +2970,48 @@ function AppShellContent({
               ) : undefined}
               actions={
                 <>
+                  {/* 原生入口工具栏（v4.2 S3）：全部会话 / 标签 / 数据源 / 页面 / 自动化 / 最新动态 从侧栏「其他」归位 */}
+                  {isSessionsNavigation(navState) && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <HeaderIconButton
+                          icon={<MoreHorizontal className="h-4 w-4" />}
+                          tooltip={t('zenskill.shell.moreTools')}
+                        />
+                      </DropdownMenuTrigger>
+                      <StyledDropdownMenuContent align="end">
+                        <StyledDropdownMenuItem onClick={handleAllSessionsClick}>
+                          <Inbox className="h-3.5 w-3.5" />
+                          <span className="flex-1">{t('sidebar.allSessions')}</span>
+                        </StyledDropdownMenuItem>
+                        <StyledDropdownMenuItem onClick={() => handleLabelClick('__all__')}>
+                          <Tag className="h-3.5 w-3.5" />
+                          <span className="flex-1">{t('sidebar.labels')}</span>
+                        </StyledDropdownMenuItem>
+                        <StyledDropdownMenuItem onClick={handleSourcesClick}>
+                          <DatabaseZap className="h-3.5 w-3.5" />
+                          <span className="flex-1">{t('sidebar.sources')}</span>
+                        </StyledDropdownMenuItem>
+                        <StyledDropdownMenuItem onClick={handlePagesClick}>
+                          <PanelsTopLeft className="h-3.5 w-3.5" />
+                          <span className="flex-1">{t('sidebar.pages')}</span>
+                        </StyledDropdownMenuItem>
+                        <StyledDropdownMenuItem onClick={handleAutomationsClick}>
+                          <Zap className="h-3.5 w-3.5" />
+                          <span className="flex-1">{t('sidebar.automations')}</span>
+                        </StyledDropdownMenuItem>
+                        <StyledDropdownMenuSeparator />
+                        <StyledDropdownMenuItem onClick={handleWhatsNewClick}>
+                          <Info className="h-3.5 w-3.5" />
+                          <span className="flex-1">{t('sidebar.whatsNew')}</span>
+                        </StyledDropdownMenuItem>
+                        <StyledDropdownMenuItem onClick={() => handleSettingsClick()}>
+                          <Settings className="h-3.5 w-3.5" />
+                          <span className="flex-1">{t('sidebar.settings')}</span>
+                        </StyledDropdownMenuItem>
+                      </StyledDropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                   {/* List ⇄ Board view switch (sessions mode, desktop widths only).
                       In board view the navigator is collapsed, so the board hosts its own copy. */}
                   {!isAutoCompact && isSessionsNavigation(navState) && (

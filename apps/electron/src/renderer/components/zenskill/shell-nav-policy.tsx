@@ -470,7 +470,12 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
   const restZensill = zensillItems.filter((item) => !usedZensill.has(item.id))
 
   const nativeOut: SidebarItem[] = []
-  const usedTopLevel = new Set<string>(['nav:skills', 'nav:projects'])
+  // S3：原生入口已归位到会话列表头部「更多入口」工具栏 / 底部用户块齿轮 / 设置，不再进「其他」
+  const usedTopLevel = new Set<string>([
+    'nav:skills', 'nav:projects',
+    'nav:allSessions', 'nav:labels', 'nav:sources', 'nav:pages', 'nav:automations',
+    'nav:settings', 'nav:whats-new',
+  ])
   for (const item of links) {
     if (!isLink(item)) continue
     if (usedTopLevel.has(item.id)) continue
