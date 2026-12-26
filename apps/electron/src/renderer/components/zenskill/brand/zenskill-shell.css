@@ -227,3 +227,31 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* 置顶区条目：pin 图标常显（原型 .tail.pin） */
+[data-zs-shell="sidebar"] nav[role="navigation"] button[data-zs-pinned="true"] span[data-touch-reveal] {
+  opacity: 1 !important;
+  color: var(--zs-faint);
+}
+
+/* 项目行 hover 快捷「＋ 新建会话」 */
+[data-zs-shell="sidebar"] nav[role="navigation"] button [data-zs-add-session] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  padding: 1px;
+  color: var(--zs-faint);
+}
+[data-zs-shell="sidebar"] nav[role="navigation"] button [data-zs-add-session]:hover {
+  background: var(--zs-psoft);
+  color: var(--zs-p);
+}
+
+/* 底部「陪伴 N 天」 */
+[data-zs-shell="sidebar"] .zs-companion {
+  padding: 2px 8px 0;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--zs-faint);
+}

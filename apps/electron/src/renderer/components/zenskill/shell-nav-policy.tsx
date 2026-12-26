@@ -24,7 +24,7 @@
  *   3. 幂等 —— 对输出再跑一次结果不变（「其他」已存在时直接返回）。
  */
 import type * as React from 'react'
-import { ChevronRight, Inbox, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
+import { ChevronRight, FolderKanban, Inbox, MessageSquare, MoreHorizontal, Pin, Plus, Sparkles } from 'lucide-react'
 import { ProjectRowMenu, SessionRowMenu } from './shell-row-menus'
 import type { LinkItem, SidebarItem } from '@/components/app-shell/LeftSidebar'
 
@@ -111,7 +111,13 @@ export interface ShellNavPolicyEnv {
   onUnarchiveSession?: (sessionId: string) => void
   onDeleteSession?: (sessionId: string) => void
   /** 右键菜单：项目动作 */
+  onSetProjectWorkingDirectory?: (projectId: string) => void
   onDeleteProject?: (projectId: string) => void
+  /** 置顶区（v4.2「置顶」组：今日 + 置顶项目/会话） */
+  pinnedProjectIds?: string[]
+  pinnedSessionIds?: string[]
+  onTogglePin?: (kind: 'session' | 'project', id: string) => void
+  onOpenProject?: (projectId: string) => void
 }
 
 const PROJECT_ITEM_PREFIX = 'nav:projects:'
@@ -293,6 +299,8 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
               onArchive={env.onArchiveSession ? () => env.onArchiveSession?.(s.id) : undefined}
               onUnarchive={env.onUnarchiveSession ? () => env.onUnarchiveSession?.(s.id) : undefined}
               onDelete={env.onDeleteSession ? () => env.onDeleteSession?.(s.id) : undefined}
+              pinned={env.pinnedSessionIds?.includes(s.id)}
+              onTogglePin={env.onTogglePin ? () => env.onTogglePin?.('session', s.id) : undefined}
             />
           ),
         }
@@ -358,8 +366,28 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
                 onNewSession={() => env.onNewSessionInProject?.(pid)}
                 onOpen={() => item.onClick?.()}
                 onRenameRequest={() => env.onRenameRequest?.('project', pid, info.name)}
+                onSetWorkingDirectory={env.onSetProjectWorkingDirectory ? () => env.onSetProjectWorkingDirectory?.(pid) : undefined}
                 onDelete={() => env.onDeleteProject?.(pid)}
+                pinned={env.pinnedProjectIds?.includes(pid)}
+                onTogglePin={env.onTogglePin ? () => env.onTogglePin?.('project', pid) : undefined}
               />
+            ),
+          }
+        : {}),
+      ...(env.onNewSessionInProject
+        ? {
+            afterTitle: (
+              <span
+                data-zs-add-session="true"
+                role="button"
+                title={env.t('zenskill.shell.newInProject')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  env.onNewSessionInProject?.(pid)
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </span>
             ),
           }
         : {}),
@@ -480,8 +508,59 @@ export function applyShellNavPolicy(links: SidebarItem[], env: ShellNavPolicyEnv
     items: otherItems,
   }
 
+  // 置顶区追加：置顶项目 → 置顶会话（与原型 v4.2 置顶组一致，pin 图标常显）
+  const pinnedExtras: LinkItem[] = []
+  const allSessions = new Map<string, { s: ShellSessionRef; pid: string | null }>()
+  for (const p of env.projects ?? []) {
+    for (const s of p.sessions) allSessions.set(s.id, { s, pid: p.id })
+  }
+  for (const s of env.unassignedSessions ?? []) allSessions.set(s.id, { s, pid: null })
+  for (const pid of env.pinnedProjectIds ?? []) {
+    const info = projectInfo.get(pid)
+    if (!info) continue
+    pinnedExtras.push({
+      id: `nav:pinned:project:${pid}`,
+      title: clipTitle(info.name),
+      icon: FolderKanban,
+      variant: 'ghost',
+      attrs: { 'data-zs-pinned': 'true', 'data-zs-pinned-kind': 'project', 'data-zs-project-id': pid },
+      ...dropTarget(pid),
+      ...(env.onTogglePin || env.onDeleteProject
+        ? {
+            contextMenuNode: (
+              <ProjectRowMenu
+                name={info.name}
+                onNewSession={() => env.onNewSessionInProject?.(pid)}
+                onOpen={() => env.onOpenProject?.(pid)}
+                onRenameRequest={() => env.onRenameRequest?.('project', pid, info.name)}
+                onSetWorkingDirectory={env.onSetProjectWorkingDirectory ? () => env.onSetProjectWorkingDirectory?.(pid) : undefined}
+                onDelete={() => env.onDeleteProject?.(pid)}
+                pinned
+                onTogglePin={env.onTogglePin ? () => env.onTogglePin?.('project', pid) : undefined}
+              />
+            ),
+          }
+        : {}),
+      onClick: () => env.onOpenProject?.(pid),
+      afterTitle: <Pin className="h-3 w-3" />,
+    })
+  }
+  for (const sid of env.pinnedSessionIds ?? []) {
+    const hit = allSessions.get(sid)
+    if (!hit) continue
+    const base = sessionItem(hit.s, undefined, hit.pid)
+    pinnedExtras.push({
+      ...base,
+      id: `nav:pinned:session:${sid}`,
+      icon: MessageSquare,
+      afterTitle: <Pin className="h-3 w-3" />,
+      attrs: { ...(base.attrs ?? {}), 'data-zs-pinned': 'true', 'data-zs-pinned-kind': 'session' },
+    })
+  }
+
   const out: SidebarItem[] = []
   if (pinned) out.push(pinned)
+  out.push(...pinnedExtras)
   if (cleanProjects) out.push(cleanProjects)
   out.push(...work)
   out.push(...growth)

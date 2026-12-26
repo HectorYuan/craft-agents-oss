@@ -2123,6 +2123,57 @@ function AppShellContent({
   // 侧栏行右键「重命名」弹层状态（挂在 AppShell 根，避免右键菜单关闭时随内容卸载）
   const [rowRename, setRowRename] = useState<{ kind: 'session' | 'project'; id: string; initial: string } | null>(null)
 
+  // 侧栏置顶（v4.2「置顶」组：今日 + 置顶项目/会话），按工作区存 localStorage
+  const [pinned, setPinned] = useState<{ sessions: string[]; projects: string[] }>({ sessions: [], projects: [] })
+  useEffect(() => {
+    if (!activeWorkspaceId) { setPinned({ sessions: [], projects: [] }); return }
+    try {
+      const raw = localStorage.getItem(`zenskill-pinned:${activeWorkspaceId}`)
+      const parsed = raw ? JSON.parse(raw) : null
+      setPinned({
+        sessions: Array.isArray(parsed?.sessions) ? parsed.sessions : [],
+        projects: Array.isArray(parsed?.projects) ? parsed.projects : [],
+      })
+    } catch {
+      setPinned({ sessions: [], projects: [] })
+    }
+  }, [activeWorkspaceId])
+  const togglePin = useCallback((kind: 'session' | 'project', id: string) => {
+    if (!activeWorkspaceId) return
+    setPinned(prev => {
+      const key = kind === 'session' ? 'sessions' : 'projects'
+      const cur = prev[key]
+      const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]
+      const nextAll = { ...prev, [key]: next }
+      try { localStorage.setItem(`zenskill-pinned:${activeWorkspaceId}`, JSON.stringify(nextAll)) } catch { /* ignore */ }
+      return nextAll
+    })
+  }, [activeWorkspaceId])
+  // 底部「陪伴 N 天」：工作区创建至今（至少 1 天）
+  const companionDays = useMemo(() => {
+    const created = (activeWorkspace as { createdAt?: number } | null)?.createdAt
+    if (!created) return 1
+    return Math.max(1, Math.floor((Date.now() - created) / 86_400_000) + 1)
+  }, [activeWorkspace])
+
+  // 侧栏项目行右键：选择工作目录（用于自动对齐规则的工作目录匹配）
+  const handleSetProjectWorkingDirectory = useCallback(async (projectId: string) => {
+    if (!activeWorkspaceId) return
+    const proj = projects.find(p => p.config.id === projectId)
+    if (!proj) return
+    try {
+      const picked = await window.electronAPI.openFolderDialog?.()
+      if (typeof picked === 'string' && picked.trim()) {
+        await window.electronAPI.updateProject(activeWorkspaceId, proj.config.slug, { workingDirectory: picked.trim() })
+        await refreshProjects()
+        toast.success(t('projectInfo.saved'))
+      }
+    } catch (err) {
+      console.error('[AppShell] Failed to set project working directory:', err)
+      toast.error(t('projectInfo.saveFailed'))
+    }
+  }, [activeWorkspaceId, projects, refreshProjects, t])
+
   const handleDeleteProject = useCallback(async (projectId: string) => {
     if (!activeWorkspaceId) return
     const proj = projects.find(p => p.config.id === projectId)
@@ -2862,7 +2913,12 @@ function AppShellContent({
                     onArchiveSession,
                     onUnarchiveSession,
                     onDeleteSession,
+                    onSetProjectWorkingDirectory: handleSetProjectWorkingDirectory,
                     onDeleteProject: handleDeleteProject,
+                    pinnedProjectIds: pinned.projects,
+                    pinnedSessionIds: pinned.sessions,
+                    onTogglePin: togglePin,
+                    onOpenProject: handleJumpToProjectSessions,
                   })}
                 />
                 {/* Agent Tree: Hierarchical list of agents */}
@@ -2884,6 +2940,7 @@ function AppShellContent({
                     </span>
                     <Settings className="h-3.5 w-3.5 shrink-0 text-faint-foreground" />
                   </button>
+                  <div className="zs-companion">{t('zenskill.shell.companionDays', { n: companionDays })}</div>
                 </div>
               </div>
 

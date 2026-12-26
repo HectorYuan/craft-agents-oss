@@ -13,8 +13,11 @@ import {
   Check,
   ExternalLink,
   FolderKanban,
+  FolderOpen,
   MailOpen,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   Trash2,
 } from 'lucide-react'
@@ -82,6 +85,8 @@ export interface SessionRowMenuProps {
   onArchive?: () => void
   onUnarchive?: () => void
   onDelete?: () => void
+  pinned?: boolean
+  onTogglePin?: () => void
 }
 
 export function SessionRowMenu({
@@ -96,6 +101,8 @@ export function SessionRowMenu({
   onArchive,
   onUnarchive,
   onDelete,
+  pinned,
+  onTogglePin,
 }: SessionRowMenuProps) {
   const { t } = useTranslation()
   const { MenuItem, Separator, Sub, SubTrigger, SubContent } = useMenuComponents()
@@ -134,6 +141,12 @@ export function SessionRowMenu({
         <Pencil className="h-3.5 w-3.5" />
         <span className="flex-1">{t('zenskill.shell.rename')}</span>
       </MenuItem>
+      {onTogglePin && (
+        <MenuItem onClick={onTogglePin}>
+          {pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+          <span className="flex-1">{pinned ? t('zenskill.shell.unpin') : t('zenskill.shell.pin')}</span>
+        </MenuItem>
+      )}
       <Separator />
       {onMarkUnread && (
         <MenuItem onClick={onMarkUnread}>
@@ -172,10 +185,13 @@ export interface ProjectRowMenuProps {
   onNewSession: () => void
   onOpen: () => void
   onRenameRequest: () => void
+  onSetWorkingDirectory?: () => void
   onDelete: () => void
+  pinned?: boolean
+  onTogglePin?: () => void
 }
 
-export function ProjectRowMenu({ name, onNewSession, onOpen, onRenameRequest, onDelete }: ProjectRowMenuProps) {
+export function ProjectRowMenu({ name, onNewSession, onOpen, onRenameRequest, onSetWorkingDirectory, onDelete, pinned, onTogglePin }: ProjectRowMenuProps) {
   const { t } = useTranslation()
   const { MenuItem, Separator } = useMenuComponents()
 
@@ -193,6 +209,18 @@ export function ProjectRowMenu({ name, onNewSession, onOpen, onRenameRequest, on
         <Pencil className="h-3.5 w-3.5" />
         <span className="flex-1">{t('zenskill.shell.renameProject')}</span>
       </MenuItem>
+      {onSetWorkingDirectory && (
+        <MenuItem onClick={onSetWorkingDirectory}>
+          <FolderOpen className="h-3.5 w-3.5" />
+          <span className="flex-1">{t('zenskill.shell.setWorkingDir')}</span>
+        </MenuItem>
+      )}
+      {onTogglePin && (
+        <MenuItem onClick={onTogglePin}>
+          {pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+          <span className="flex-1">{pinned ? t('zenskill.shell.unpin') : t('zenskill.shell.pin')}</span>
+        </MenuItem>
+      )}
       <Separator />
       <MenuItem onClick={onDelete} variant="destructive">
         <Trash2 className="h-3.5 w-3.5" />
